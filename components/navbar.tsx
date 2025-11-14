@@ -37,14 +37,14 @@ export async function Navbar() {
             <NavigationMenuList>
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href='/boxy' className={navigationMenuTriggerStyle()}>
+                  <Link href='/boxes' className={navigationMenuTriggerStyle()}>
                     Boxy
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href='/eventy' className={navigationMenuTriggerStyle()}>
+                  <Link href='/events' className={navigationMenuTriggerStyle()}>
                     Eventy
                   </Link>
                 </NavigationMenuLink>
@@ -62,10 +62,10 @@ export async function Navbar() {
                 >
                   <Avatar>
                     <AvatarImage
-                      src={user.user_metadata?.avatar_url}
+                      src={user.user_metadata?.avatar_url || undefined}
                       alt={user.email || 'User'}
                     />
-                    <AvatarFallback>
+                    <AvatarFallback className='bg-primary/10 text-primary font-semibold'>
                       {user.email?.charAt(0).toUpperCase() || 'U'}
                     </AvatarFallback>
                   </Avatar>
