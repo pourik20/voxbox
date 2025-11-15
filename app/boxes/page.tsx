@@ -1,15 +1,8 @@
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from '@/components/ui/card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { SiSmartthings } from 'react-icons/si'
 import type { Box as BoxType } from '@/types/database'
+import { BoxCard } from '@/components/box-card'
 
 interface BoxWithUser extends BoxType {
   user_email?: string
@@ -78,53 +71,14 @@ export default async function Boxes() {
       ) : (
         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl'>
           {boxesWithUsers.map((box) => (
-            <Card
+            <BoxCard
               key={box.id}
-              className='hover:shadow-lg transition-shadow min-w-[380px] relative'
-            >
-              <CardHeader>
-                <div className='flex items-start gap-4'>
-                  <div className='py-2'>
-                    <SiSmartthings className='h-8 w-8 text-primary' />
-                  </div>
-                  <div className='flex-1 min-w-0'>
-                    <CardTitle className='text-lg mb-1'>Box</CardTitle>
-                    <CardDescription className='font-mono text-[10px] leading-tight'>
-                      {box.id}
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className='space-y-3 text-sm pb-10'>
-                  <div>
-                    <div className='text-muted-foreground text-xs'>
-                      Datum vytvoření
-                    </div>
-                    <div className='font-medium'>
-                      {new Date(box.created_at).toLocaleDateString('cs-CZ', {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                      })}
-                    </div>
-                  </div>
-                </div>
-                <div className='absolute bottom-6 right-6'>
-                  <Avatar className='h-10 w-10 border-2 border-background shadow-md'>
-                    <AvatarImage
-                      src={box.user_avatar || user.user_metadata?.avatar_url}
-                      alt={box.user_email || user.email || 'User'}
-                    />
-                    <AvatarFallback className='bg-primary/10 text-primary font-semibold'>
-                      {(box.user_email || user.email)
-                        ?.charAt(0)
-                        .toUpperCase() || 'U'}
-                    </AvatarFallback>
-                  </Avatar>
-                </div>
-              </CardContent>
-            </Card>
+              box={box}
+              userEmail={box.user_email || user.email || undefined}
+              userAvatar={
+                box.user_avatar || user.user_metadata?.avatar_url || undefined
+              }
+            />
           ))}
         </div>
       )}
