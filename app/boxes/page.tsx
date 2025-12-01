@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { SiSmartthings } from 'react-icons/si'
 import type { Box as BoxType } from '@/types/database'
 import { BoxCard } from '@/components/box-card'
+import { AddBoxDialog } from '@/components/add-box-dialog'
 
 interface BoxWithUser extends BoxType {
   user_email?: string
@@ -51,11 +52,14 @@ export default async function Boxes() {
 
   return (
     <div className='container mx-auto py-8 px-4'>
-      <div className='mb-8'>
-        <h1 className='text-3xl font-bold mb-2'>Boxy</h1>
-        <p className='text-muted-foreground'>
-          Spravujte své IoT zařízení pro sběr zpětné vazby
-        </p>
+      <div className='mb-8 flex items-start justify-between'>
+        <div>
+          <h1 className='text-3xl font-bold mb-2'>Boxy</h1>
+          <p className='text-muted-foreground'>
+            Spravujte své IoT zařízení pro sběr zpětné vazby
+          </p>
+        </div>
+        <AddBoxDialog />
       </div>
 
       {!boxes || boxes.length === 0 ? (
@@ -69,7 +73,7 @@ export default async function Boxes() {
           </p>
         </div>
       ) : (
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl'>
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
           {boxesWithUsers.map((box) => (
             <BoxCard
               key={box.id}
