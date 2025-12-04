@@ -18,6 +18,7 @@ import { Plus } from 'lucide-react'
 export function AddBoxDialog() {
   const [open, setOpen] = useState(false)
   const [boxId, setBoxId] = useState('')
+  const [title, setTitle] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
@@ -31,13 +32,14 @@ export function AddBoxDialog() {
     }
 
     setIsLoading(true)
-    const result = await addBox(boxId.trim())
+    const result = await addBox(boxId.trim(), title.trim())
     setIsLoading(false)
 
     if (result.error) {
       setError(result.error)
     } else {
       setBoxId('')
+      setTitle('')
       setOpen(false)
     }
   }
@@ -65,6 +67,16 @@ export function AddBoxDialog() {
               placeholder='např. box-001'
               value={boxId}
               onChange={(e) => setBoxId(e.target.value)}
+              disabled={isLoading}
+            />
+          </div>
+          <div className='space-y-2'>
+            <Label htmlFor='title'>Název boxu</Label>
+            <Input
+              id='title'
+              placeholder='např. Recepce hlavní budova'
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
               disabled={isLoading}
             />
           </div>
