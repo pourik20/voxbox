@@ -2,13 +2,7 @@
 
 import { useState } from "react";
 import { EditBoxDialog } from "@/components/edit-box-dialog";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { SiSmartthings } from "react-icons/si";
@@ -41,7 +35,7 @@ export function BoxCard({ box, userEmail, userAvatar }: BoxCardProps) {
 
   return (
     <>
-      <Card className="hover:shadow-lg transition-all  duration-200 min-w-[380px] relative cursor-pointer group">
+      <Card className="hover:shadow-lg transition-all  duration-200 relative cursor-pointer group">
         <Link href={`/boxes/${box.id}`} className="block h-full">
           <CardHeader>
             <div className="flex items-start gap-4">
@@ -59,9 +53,7 @@ export function BoxCard({ box, userEmail, userAvatar }: BoxCardProps) {
           <CardContent>
             <div className="space-y-3 text-sm pb-10">
               <div>
-                <div className="text-muted-foreground text-xs">
-                  Datum vytvoření
-                </div>
+                <div className="text-muted-foreground text-xs">Datum vytvoření</div>
                 <div className="font-medium">
                   {new Date(box.created_at).toLocaleDateString("cs-CZ", {
                     day: "numeric",
@@ -85,10 +77,7 @@ export function BoxCard({ box, userEmail, userAvatar }: BoxCardProps) {
         <div className="absolute top-2 right-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-8 w-8 p-0 hover:bg-muted cursor-pointer"
-              >
+              <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-muted cursor-pointer">
                 <span className="sr-only">Otevřít menu</span>
                 <MoreVertical className="h-4 w-4" />
               </Button>
@@ -110,11 +99,7 @@ export function BoxCard({ box, userEmail, userAvatar }: BoxCardProps) {
         </div>
       </Card>
 
-      <EditBoxDialog
-        box={box}
-        open={showEditDialog}
-        onOpenChange={setShowEditDialog}
-      />
+      <EditBoxDialog box={box} open={showEditDialog} onOpenChange={setShowEditDialog} />
 
       <DeleteAlertDialog
         open={showDeleteDialog}
