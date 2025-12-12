@@ -27,6 +27,11 @@ export async function Navbar() {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const userRole = user?.app_metadata?.role;
+  const showAdminMenu = userRole === SystemRole.OWNER || userRole === SystemRole.ADMIN;
+
+  console.log("[Navbar] User role:", userRole, "Show admin menu:", showAdminMenu);
+
   return (
     <nav className="border-b bg-background">
       <div className="flex h-16 items-center px-4 container mx-auto">
@@ -36,8 +41,7 @@ export async function Navbar() {
           </Link>
           <NavigationMenu>
             <NavigationMenuList>
-              {(user?.app_metadata.role === SystemRole.OWNER ||
-                user?.app_metadata.role === SystemRole.ADMIN) && (
+              {showAdminMenu && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild>
                     <Link href="/boxes" className={navigationMenuTriggerStyle()}>
@@ -46,9 +50,7 @@ export async function Navbar() {
                   </NavigationMenuLink>
                 </NavigationMenuItem>
               )}
-              {(user?.app_metadata.role === SystemRole.OWNER ||
-                user?.app_metadata.role === SystemRole.ADMIN ||
-                user?.app_metadata.role === SystemRole.OPERATOR) && (
+              {(showAdminMenu || userRole === SystemRole.OPERATOR) && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild>
                     <Link href="/events" className={navigationMenuTriggerStyle()}>
@@ -57,8 +59,7 @@ export async function Navbar() {
                   </NavigationMenuLink>
                 </NavigationMenuItem>
               )}
-              {(user?.app_metadata.role === SystemRole.OWNER ||
-                user?.app_metadata.role === SystemRole.ADMIN) && (
+              {showAdminMenu && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild>
                     <Link href="/admin/users" className={navigationMenuTriggerStyle()}>
