@@ -1,12 +1,17 @@
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
 import type { Report } from "@/types/database";
 import { SiSmartthings } from "react-icons/si";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, User } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getBoxOperators } from "../operators-actions";
+import { BoxOperatorsManager } from "../box-operators-manager";
+import { SystemRole } from "@/types/database";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface BoxPageProps {
   params: Promise<{ id: string }>;
@@ -34,12 +39,31 @@ export default async function BoxPage({ params }: BoxPageProps) {
     notFound();
   }
 
-  // Check if user owns this box
-  if (box.user_id !== user.id) {
+  // Permission Check: Owner OR Assigned Admin
+  // If user is Owner, they can see/manage everything.
+  // If user is the Assigned Admin, they can see/manage this box.
+  const isOwner = user.app_metadata.role === SystemRole.OWNER;
+  const isAssignedAdmin = box.admin_id === user.id;
+
+  if (!isOwner && !isAssignedAdmin) {
     redirect("/boxes");
   }
 
-  // Fetch reports for this box
+  // Fetch Admin Details (Avatar + Email)
+  // We need to fetch this regardless of who is viewing, to show "Assigned Admin"
+  let adminDetails = null;
+  if (box.admin_id) {
+    const adminClient = createAdminClient();
+    const { data: adminData } = await adminClient.auth.admin.getUserById(box.admin_id);
+    if (adminData?.user) {
+      adminDetails = {
+        email: adminData.user.email,
+        avatar: adminData.user.user_metadata?.avatar_url,
+      };
+    }
+  }
+
+  // Fetch reports for this box (for stats)
   const { data: reports, error: reportsError } = await supabase
     .from("reports")
     .select("*")
@@ -56,6 +80,9 @@ export default async function BoxPage({ params }: BoxPageProps) {
     ? lastReport.button1 + lastReport.button2 + lastReport.button3 + lastReport.button4
     : 0;
 
+  // Fetch initial assigned operators
+  const initialOperators = await getBoxOperators(id);
+
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="mb-6">
@@ -68,12 +95,37 @@ export default async function BoxPage({ params }: BoxPageProps) {
       </div>
 
       <div className="mb-8">
-        <div className="flex items-center gap-4 mb-4">
-          <SiSmartthings className="h-10 w-10 text-primary" />
-          <div>
-            <h1 className="text-3xl font-bold">Box Detail</h1>
-            <p className="text-muted-foreground font-mono text-sm">{id}</p>
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <SiSmartthings className="h-10 w-10 text-primary shrink-0" />
+            <div>
+              <h1 className="text-3xl font-bold">Box Detail</h1>
+              <p className="text-muted-foreground font-mono text-sm">{id}</p>
+            </div>
           </div>
+
+          {/* Assigned Admin Display */}
+          {adminDetails && (
+            <div className="flex items-center gap-3 bg-muted/50 p-3 rounded-lg border">
+              <Avatar className="h-10 w-10 border-2 border-background">
+                <AvatarImage
+                  src={
+                    adminDetails.avatar ||
+                    `https://api.dicebear.com/7.x/initials/svg?seed=${adminDetails.email}`
+                  }
+                />
+                <AvatarFallback>
+                  <User className="h-5 w-5" />
+                </AvatarFallback>
+              </Avatar>
+              <div className="text-left">
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+                  Admin
+                </p>
+                <p className="text-sm font-medium">{adminDetails.email}</p>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
@@ -104,54 +156,8 @@ export default async function BoxPage({ params }: BoxPageProps) {
         </div>
       </div>
 
-      <div>
-        <h2 className="text-2xl font-bold mb-4">Reporty</h2>
-        {!reports || reports.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <p className="text-muted-foreground">Zatím žádné reporty</p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            {reports.map((report) => (
-              <Card key={report.id}>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <CardTitle className="text-base font-mono">{report.id}</CardTitle>
-                      <CardDescription>
-                        {report.timestamp
-                          ? new Date(report.timestamp).toLocaleString("cs-CZ")
-                          : "Bez časového razítka"}
-                      </CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-4 gap-4">
-                    <div className="text-center">
-                      <div className="text-sm text-muted-foreground mb-1">Tlačítko 1</div>
-                      <div className="text-2xl font-bold">{report.button1 || 0}</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-sm text-muted-foreground mb-1">Tlačítko 2</div>
-                      <div className="text-2xl font-bold">{report.button2 || 0}</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-sm text-muted-foreground mb-1">Tlačítko 3</div>
-                      <div className="text-2xl font-bold">{report.button3 || 0}</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-sm text-muted-foreground mb-1">Tlačítko 4</div>
-                      <div className="text-2xl font-bold">{report.button4 || 0}</div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
+      <div className="mt-8 border-t pt-8">
+        <BoxOperatorsManager boxId={id} initialOperators={initialOperators} />
       </div>
     </div>
   );

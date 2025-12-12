@@ -2,97 +2,93 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
+import { authorize, AppPermission } from "@/utils/auth-service";
 
 export async function addBox(boxId: string, title: string) {
-  const supabase = await createClient();
+  try {
+    const { user } = await authorize(AppPermission.REGISTER_BOX);
+    const supabase = await createClient();
 
-  // Get current user
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+    // Check if box with this ID already exists
+    const { data: existingBox } = await supabase
+      .from("boxes")
+      .select("id")
+      .eq("id", boxId)
+      .single();
 
-  if (userError || !user) {
-    return { error: "Musíte být přihlášeni" };
+    if (existingBox) {
+      return { error: "Box s tímto ID již existuje" };
+    }
+
+    // Insert new box
+    const { error } = await supabase.from("boxes").insert({
+      id: boxId,
+      admin_id: user.id, // Only Admins/Owners can register, and they become the admin
+      title: title || null,
+    });
+
+    if (error) {
+      console.error("Error adding box:", error);
+      return { error: "Chyba při přidávání boxu" };
+    }
+
+    revalidatePath("/boxes");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message || "Unauthorized" };
   }
-
-  // Check if box with this ID already exists
-  const { data: existingBox } = await supabase
-    .from("boxes")
-    .select("id")
-    .eq("id", boxId)
-    .single();
-
-  if (existingBox) {
-    return { error: "Box s tímto ID již existuje" };
-  }
-
-  // Insert new box
-  const { error } = await supabase.from("boxes").insert({
-    id: boxId,
-    user_id: user.id,
-    title: title || null,
-  });
-
-  if (error) {
-    console.error("Error adding box:", error);
-    return { error: "Chyba při přidávání boxu" };
-  }
-
-  revalidatePath("/boxes");
-  return { success: true };
 }
 
 export async function deleteBox(id: string) {
-  const supabase = await createClient();
+  try {
+    const { user, role } = await authorize(AppPermission.MANAGE_OWN_BOXES);
+    const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+    let query = supabase.from("boxes").delete().eq("id", id);
 
-  if (userError || !user) {
-    return { error: "Musíte být přihlášeni" };
+    // If NOT owner, enforce ownership
+    const { SystemRole } = await import("@/types/database");
+    if (role !== SystemRole.OWNER) {
+      query = query.eq("admin_id", user.id);
+    }
+
+    const { error } = await query;
+
+    if (error) {
+      console.error("Error deleting box:", error);
+      return { error: "Chyba při mazání boxu" };
+    }
+
+    revalidatePath("/boxes");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message || "Unauthorized" };
   }
-
-  const { error } = await supabase
-    .from("boxes")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", user.id);
-
-  if (error) {
-    console.error("Error deleting box:", error);
-    return { error: "Chyba při mazání boxu" };
-  }
-
-  revalidatePath("/boxes");
-  return { success: true };
 }
 
 export async function updateBox(id: string, data: { title: string }) {
-  const supabase = await createClient();
+  try {
+    const { user, role } = await authorize(AppPermission.MANAGE_OWN_BOXES);
+    const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+    const { SystemRole } = await import("@/types/database");
 
-  if (userError || !user) {
-    return { error: "Musíte být přihlášeni" };
+    let query = supabase.from("boxes").update(data).eq("id", id);
+
+    if (role !== SystemRole.OWNER) {
+      query = query.eq("admin_id", user.id);
+    }
+
+    const { error } = await query;
+
+    if (error) {
+      console.error("Error updating box:", error);
+      return { error: "Chyba při aktualizaci boxu" };
+    }
+
+    revalidatePath("/boxes");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message || "Unauthorized" };
   }
-
-  const { error } = await supabase
-    .from("boxes")
-    .update(data)
-    .eq("id", id)
-    .eq("user_id", user.id);
-
-  if (error) {
-    console.error("Error updating box:", error);
-    return { error: "Chyba při aktualizaci boxu" };
-  }
-
-  revalidatePath("/boxes");
-  return { success: true };
 }

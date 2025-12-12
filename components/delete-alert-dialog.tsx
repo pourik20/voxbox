@@ -15,8 +15,8 @@ interface DeleteAlertDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-  title?: string;
-  description?: string;
+  title?: React.ReactNode;
+  description?: React.ReactNode;
 }
 
 export function DeleteAlertDialog({
@@ -37,7 +37,7 @@ export function DeleteAlertDialog({
           <AlertDialogCancel>Zrušit</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className="bg-destructive text-white hover:bg-destructive/90"
           >
             Smazat
           </AlertDialogAction>

@@ -1,5 +1,7 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { Event } from "@/types/database";
+import { Event, SystemRole } from "@/types/database"; // Ensure SystemRole is exported from types
+import { requireUser } from "@/utils/auth-service";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 export interface EventStats {
   a: number;
@@ -41,12 +43,7 @@ export async function getEventStats(supabase: SupabaseClient, event: Event): Pro
     // We want the state of the box right before the event started
     startBaselineQuery = startBaselineQuery.lte("timestamp", event.date_start);
   } else {
-    // If no start date, baseline is effectively 0 (or we could fetch the very first report ever, but usually events have starts)
-    // If we assume "since beginning of time" if no start date, then baseline is 0.
-    // To implement "baseline is 0", we can just skip this query or handle null result.
-    // However, if we want to be safe, let's say if no date_start, we assume 0 baseline.
-    // We can simulate this by making the query impossible or just handling it in code.
-    // Let's handle it in code: if !date_start, baseline is null/0.
+    // If no start date, baseline is effectively 0
   }
 
   const promises = [endSnapshotQuery];
@@ -57,7 +54,6 @@ export async function getEventStats(supabase: SupabaseClient, event: Event): Pro
   const [endSnapshotResult, startBaselineResult] = await Promise.all(promises);
 
   const endReport = endSnapshotResult.data?.[0];
-  // If we didn't run the query (no date_start), baseline is undefined -> treated as 0s
   const startReport = startBaselineResult?.data?.[0];
 
   const stats = {
@@ -70,13 +66,12 @@ export async function getEventStats(supabase: SupabaseClient, event: Event): Pro
 
   if (endReport) {
     // Calculate delta
-    // If startReport exists, subtract its values. If not, assume 0 baseline.
     stats.a = (endReport.button1 || 0) - (startReport?.button1 || 0);
     stats.b = (endReport.button2 || 0) - (startReport?.button2 || 0);
     stats.c = (endReport.button3 || 0) - (startReport?.button3 || 0);
     stats.d = (endReport.button4 || 0) - (startReport?.button4 || 0);
 
-    // Ensure no negative values (counters should strictly increase, but safety first)
+    // Ensure no negative values
     stats.a = Math.max(0, stats.a);
     stats.b = Math.max(0, stats.b);
     stats.c = Math.max(0, stats.c);
@@ -102,20 +97,96 @@ export async function getEventsWithDetails(
   supabase: SupabaseClient,
   userId: string
 ): Promise<{ events: EventWithDetails[]; boxes: any[] }> {
-  // Fetch events
-  const { data: events, error } = await supabase
-    .from("events")
-    .select("*")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+  // Refactored to use Auth Service Logic logic (inline effectively for fetching)
+  // We need to fetch the User Role first to know what to list
+  // Optimization: pass user object if already known, but fetching user is cheap-ish or cached
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { events: [], boxes: [] };
+
+  const role = (user.app_metadata.role as SystemRole) || SystemRole.USER;
+  const adminClient = createAdminClient(); // Use admin client for cross-user data fetching if needed
+
+  let eventQuery = supabase.from("events").select("*");
+  let boxesQuery = supabase.from("boxes").select("*");
+
+  // Filter Boxes first, as they are needed for UI dropdowns too
+  let accessibleBoxIds: string[] = [];
+
+  if (role === SystemRole.OWNER) {
+    // Owner sees ALL boxes
+    const { data: allBoxes } = await boxesQuery;
+    accessibleBoxIds = allBoxes?.map((b) => b.id) || [];
+
+    // Owner sees ALL events
+    // No extra filter needed on eventQuery
+  } else if (role === SystemRole.ADMIN) {
+    // Admin sees OWN boxes
+    boxesQuery = boxesQuery.eq("admin_id", userId);
+    const { data: myBoxes } = await boxesQuery;
+    accessibleBoxIds = myBoxes?.map((b) => b.id) || [];
+
+    // Admin sees events on OWN boxes
+    if (accessibleBoxIds.length > 0) {
+      eventQuery = eventQuery.in("box_id", accessibleBoxIds);
+    } else {
+      // No boxes = no events
+      return { events: [], boxes: [] };
+    }
+  } else if (role === SystemRole.OPERATOR) {
+    // Operator sees ASSIGNED boxes (Read Only)
+    // Use admin client to query boxes_operators
+
+    const { data: assignments } = await adminClient
+      .from("boxes_operators")
+      .select("box_id")
+      .eq("user_id", userId);
+
+    const assignedIds = assignments?.map((a) => a.box_id) || [];
+
+    // Fetch assigned boxes details for UI
+    if (assignedIds.length > 0) {
+      const { data: assignedBoxes } = await supabase
+        .from("boxes")
+        .select("*")
+        .in("id", assignedIds);
+
+      boxesQuery = supabase.from("boxes").select("*").in("id", assignedIds);
+      accessibleBoxIds = assignedIds;
+
+      // Operator sees ONLY THEIR OWN events (that they created)
+      // We restrict by user_id = current user
+      // Note: They can only create events on assigned boxes (enforced by create action)
+      // But for listing, "Své eventy" means events created by me.
+      eventQuery = eventQuery.eq("user_id", userId);
+
+      // Optional: Should we ALSO restrict to currently assigned boxes?
+      // If I created an event on Box A, and then was removed from Box A, should I see it?
+      // User said "vidí pouze své eventy". Usually history is preserved.
+      // Let's stick to "My events" (user_id) without enforcing box_id constraint on the LISTING,
+      // to prevent "vanishing events" if assignment changes.
+      // But commonly, context is "Active work".
+      // Given "Operator by měl vidět boxy, ke kterým je přiřazený", implies focus on those boxes.
+      // Let's filter by BOTH user_id AND box_id (assigned) to be consistent with "Operator view".
+      eventQuery = eventQuery.in("box_id", accessibleBoxIds);
+    } else {
+      return { events: [], boxes: [] };
+    }
+  } else {
+    // User sees nothing
+    return { events: [], boxes: [] };
+  }
+
+  // Execute Queries
+  const { data: events, error } = await eventQuery.order("created_at", { ascending: false });
+  const { data: boxes } = await boxesQuery; // Execute the filtered query
 
   if (error) {
     console.error("Error fetching events:", error);
     return { events: [], boxes: [] };
   }
-
-  // Fetch boxes to get their titles
-  const { data: boxes } = await supabase.from("boxes").select("*").eq("user_id", userId);
 
   // Fetch additional details for events
   const eventsWithDetails: EventWithDetails[] = events

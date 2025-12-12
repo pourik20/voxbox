@@ -2,7 +2,13 @@ export interface Box {
   id: string;
   title: string;
   created_at: string;
-  user_id: string | null;
+  admin_id: string | null;
+}
+
+export interface BoxOperator {
+  box_id: string;
+  user_id: string;
+  created_at?: string;
 }
 
 export interface Event {
@@ -28,6 +34,14 @@ export interface Report {
   button4: number | null;
   timestamp: string | null;
   fcount: number | null;
+}
+
+// Globální role (uloženo v Session)
+export enum SystemRole {
+  OWNER = "owner",
+  ADMIN = "admin",
+  OPERATOR = "operator",
+  USER = "user",
 }
 
 // Type helpers for inserting new records (omitting auto-generated fields)
