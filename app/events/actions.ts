@@ -60,11 +60,7 @@ export async function deleteEvent(id: string) {
     return { error: "Musíte být přihlášeni" };
   }
 
-  const { error } = await supabase
-    .from("events")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", user.id);
+  const { error } = await supabase.from("events").delete().eq("id", id).eq("user_id", user.id);
 
   if (error) {
     console.error("Error deleting event:", error);
@@ -99,11 +95,7 @@ export async function updateEvent(
     return { error: "Musíte být přihlášeni" };
   }
 
-  const { error } = await supabase
-    .from("events")
-    .update(data)
-    .eq("id", id)
-    .eq("user_id", user.id);
+  const { error } = await supabase.from("events").update(data).eq("id", id).eq("user_id", user.id);
 
   if (error) {
     console.error("Error updating event:", error);

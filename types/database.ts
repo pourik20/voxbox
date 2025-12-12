@@ -1,6 +1,3 @@
-// Database types for Supabase tables
-// These are temporary models - additional attributes will be added in the future
-
 export interface Box {
   id: string;
   title: string;

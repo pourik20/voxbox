@@ -2,11 +2,10 @@ import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { ArrowLeft, CalendarDays, Box, Users } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-import { EventCharts } from "@/components/event-charts";
 import { getEventStats } from "@/app/events/service";
+import { EventLiveStats } from "@/components/event-live-stats";
 
 export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -139,46 +138,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        {/* Total Votes Card - Takes up 1 column on large screens */}
-        <div className="bg-card rounded-xl border shadow-sm p-6 flex flex-col items-center justify-center lg:col-span-1 h-full min-h-[200px]">
-          <div className="p-3 bg-primary/10 rounded-full mb-4">
-            <Users className="h-8 w-8 text-primary" />
-          </div>
-          <div className="text-sm font-medium text-muted-foreground mb-1">Celkem hlasů</div>
-          <div className="text-5xl font-bold">{stats.total}</div>
-        </div>
-
-        {/* Vote Counts Grid - Takes up 2 columns on large screens, displayed as 2x2 grid */}
-        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {finalChartData.map((item) => (
-            <div
-              key={item.id}
-              className="bg-card rounded-xl border shadow-sm p-4 flex items-center justify-between"
-            >
-              <div className="flex items-center gap-3 overflow-hidden">
-                <div
-                  className="w-2 h-10 rounded-full shrink-0"
-                  style={{ backgroundColor: item.fill }}
-                />
-                <div className="min-w-0">
-                  <div className="text-sm font-medium truncate" title={item.name}>
-                    {item.name}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    Tlačítko {item.id.toUpperCase()}
-                  </div>
-                </div>
-              </div>
-              <div className="text-2xl font-bold ml-4">{item.value}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="w-full">
-        <EventCharts data={finalChartData} />
-      </div>
+      <EventLiveStats initialStats={stats} event={event} />
     </div>
   );
 }
