@@ -1,29 +1,25 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect } from "next/navigation";
 import { searchUsers } from "../actions";
 import { UserTableRow } from "./user-table-row";
 import { UserSearch } from "./user-search";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SystemRole } from "@/types/database";
+import { getUserOrRedirect, AppPermission } from "@/utils/auth-service";
+import { hasStaticPermission } from "@/utils/permissions";
+import { redirect } from "next/navigation";
 
 export default async function AdminUsersPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, role } = await getUserOrRedirect();
 
-  if (
-    !user ||
-    (user.app_metadata.role !== SystemRole.OWNER && user.app_metadata.role !== SystemRole.ADMIN)
-  ) {
+  if (!hasStaticPermission(role, AppPermission.MANAGE_LOWER_USERS)) {
     redirect("/");
   }
 
-  const currentUserRole = user.app_metadata.role;
+  const currentUserRole = role;
 
   const { q } = await searchParams;
   const query = q || "";

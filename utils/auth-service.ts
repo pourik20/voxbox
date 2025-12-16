@@ -2,28 +2,16 @@ import { createClient } from "@/utils/supabase/server";
 import { SystemRole } from "@/types/database";
 import { User } from "@supabase/supabase-js";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { AppPermission, hasStaticPermission } from "@/utils/permissions";
 
-export enum AppPermission {
-  // User Management
-  MANAGE_ALL_USERS = "manage_all_users",
-  MANAGE_LOWER_USERS = "manage_lower_users", // Admin managing Operator/User
-
-  // Box Management
-  MANAGE_ALL_BOXES = "manage_all_boxes",
-  MANAGE_OWN_BOXES = "manage_own_boxes", // Admin managing their boxes
-  REGISTER_BOX = "register_box",
-  VIEW_ASSIGNED_BOX = "view_assigned_box", // Operator viewing their box
-
-  // Event Management
-  MANAGE_ALL_EVENTS = "manage_all_events",
-  MANAGE_BOX_EVENTS = "manage_box_events", // Manage events on specific box (Owner/Admin/Operator)
-  VIEW_EVENTS = "view_events",
-}
+export { AppPermission }; // Re-export for convenience
 
 export type AuthContext = {
   user: User;
   role: SystemRole;
 };
+
+import { redirect } from "next/navigation";
 
 /**
  * Ensures the user is logged in and returns their user object and role.
@@ -44,6 +32,18 @@ export async function requireUser(): Promise<AuthContext> {
 }
 
 /**
+ * Helper for Server Components/Pages.
+ * Redirects to /auth/login if not authenticated.
+ */
+export async function getUserOrRedirect(): Promise<AuthContext> {
+  try {
+    return await requireUser();
+  } catch (e) {
+    redirect("/auth/login");
+  }
+}
+
+/**
  * Core authorization logic.
  * Checks if the user (with a specific role) can perform an Action on a Resource.
  */
@@ -54,67 +54,54 @@ export async function authorize(
   const auth = await requireUser();
   const { user, role } = auth;
 
-  // 1. OWNER can do everything
+  // 1. Static Permission Check (Fast Fail)
+  if (!hasStaticPermission(role, permission)) {
+    throw new Error(`Unauthorized: Role '${role}' does not have permission '${permission}'`);
+  }
+
+  // 2. Dynamic Context Checks (Row Level / Ownership)
+  // Even if user "can" manage boxes, they might only be allowed to manage *their* boxes.
+
   if (role === SystemRole.OWNER) {
-    return auth;
+    return auth; // Owner bypasses dynamic checks
   }
 
-  // 2. ADMIN Rules
+  // Admin dynamic checks
   if (role === SystemRole.ADMIN) {
-    switch (permission) {
-      case AppPermission.MANAGE_LOWER_USERS:
-      case AppPermission.REGISTER_BOX:
-      case AppPermission.MANAGE_OWN_BOXES:
-        return auth;
-
-      case AppPermission.MANAGE_BOX_EVENTS:
-        // Admin can manage events on THEIR boxes
-        if (context.boxId) {
-          const isOwner = await checkBoxOwnership(user.id, context.boxId);
-          if (isOwner) return auth;
-        }
-        break;
-
-      case AppPermission.VIEW_EVENTS:
-        // Admin can view events on their boxes (covered by manage)
-        if (context.boxId) {
-          const isOwner = await checkBoxOwnership(user.id, context.boxId);
-          if (isOwner) return auth;
-        }
-        break;
+    if (context.boxId) {
+      const isOwner = await checkBoxOwnership(user.id, context.boxId);
+      if (!isOwner) {
+        throw new Error("Unauthorized: You do not manage this box");
+      }
     }
   }
 
-  // 3. OPERATOR Rules
+  // Operator dynamic checks
   if (role === SystemRole.OPERATOR) {
-    switch (permission) {
-      case AppPermission.VIEW_ASSIGNED_BOX:
-      case AppPermission.MANAGE_BOX_EVENTS: // Can create/manage events on assigned box
-      case AppPermission.VIEW_EVENTS:
-        if (context.boxId) {
-          const isAssigned = await checkOperatorAssignment(user.id, context.boxId);
-          if (isAssigned) return auth;
-        }
-        break;
+    if (context.boxId) {
+      // Operators must be explicitly assigned to the box to do anything with it
+      const isAssigned = await checkOperatorAssignment(user.id, context.boxId);
+      if (!isAssigned) {
+        throw new Error("Unauthorized: You are not assigned to this box");
+      }
     }
   }
 
-  // 4. USER Rules (None for now)
-
-  throw new Error(`Unauthorized: Role '${role}' cannot perform '${permission}'`);
+  return auth;
 }
 
 // Helpers
 
 async function checkBoxOwnership(userId: string, boxId: string): Promise<boolean> {
   const supabase = await createClient();
-  const { data } = await supabase.from("boxes").select("admin_id").eq("id", boxId).single();
+  // Using single() implies we expect one record. If error (not found), return false.
+  const { data, error } = await supabase.from("boxes").select("admin_id").eq("id", boxId).single();
 
-  return data?.admin_id === userId;
+  if (error || !data) return false;
+  return data.admin_id === userId;
 }
 
 async function checkOperatorAssignment(userId: string, boxId: string): Promise<boolean> {
-  const supabase = await createClient(); // Use standard client, RLS should handle it, or we use admin client to be sure?
   // Use admin client to verify assignment safely regardless of RLS state on boxes_operators
   const adminClient = createAdminClient();
 

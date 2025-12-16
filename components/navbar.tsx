@@ -21,11 +21,12 @@ import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
 import { SystemRole } from "@/types/database";
+import { AppPermission } from "@/utils/permissions";
 import { useUser } from "@/components/providers/user-provider";
 
 export function Navbar() {
-  const { user, hasRole } = useUser();
-  const showAdminMenu = hasRole(SystemRole.OWNER) || hasRole(SystemRole.ADMIN);
+  const { user, hasPermission } = useUser();
+  const showAdminMenu = hasPermission(AppPermission.VIEW_ADMIN_PANEL);
 
   return (
     <nav className="border-b bg-background">
@@ -47,14 +48,14 @@ export function Navbar() {
                   </NavigationMenuItem>
                   <NavigationMenuItem>
                     <NavigationMenuLink asChild>
-                      <Link href="/boxes" className={navigationMenuTriggerStyle()}>
+                      <Link href="/admin/boxes" className={navigationMenuTriggerStyle()}>
                         Boxy
                       </Link>
                     </NavigationMenuLink>
                   </NavigationMenuItem>
                 </>
               )}
-              {(showAdminMenu || hasRole(SystemRole.OPERATOR)) && (
+              {hasPermission(AppPermission.VIEW_EVENTS_NAV) && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild>
                     <Link href="/events" className={navigationMenuTriggerStyle()}>

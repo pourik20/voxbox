@@ -32,7 +32,7 @@ export async function addBox(boxId: string, title: string) {
       return { error: "Chyba při přidávání boxu" };
     }
 
-    revalidatePath("/boxes");
+    revalidatePath("/admin/boxes");
     return { success: true };
   } catch (err: any) {
     return { error: err.message || "Unauthorized" };
@@ -59,7 +59,7 @@ export async function deleteBox(id: string) {
       return { error: "Chyba při mazání boxu" };
     }
 
-    revalidatePath("/boxes");
+    revalidatePath("/admin/boxes");
     return { success: true };
   } catch (err: any) {
     return { error: err.message || "Unauthorized" };
@@ -86,7 +86,7 @@ export async function updateBox(id: string, data: { title: string }) {
       return { error: "Chyba při aktualizaci boxu" };
     }
 
-    revalidatePath("/boxes");
+    revalidatePath("/admin/boxes");
     return { success: true };
   } catch (err: any) {
     return { error: err.message || "Unauthorized" };

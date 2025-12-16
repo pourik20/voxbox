@@ -1,23 +1,16 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 import type { Event as EventType } from "@/types/database";
 import { EventCard } from "@/components/event-card";
 import { CreateEventDialog } from "@/components/create-event-dialog";
 import { getEventsWithDetails } from "@/app/events/service";
+import { getUserOrRedirect } from "@/utils/auth-service";
 
 export default async function Events() {
+  const { user } = await getUserOrRedirect();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/auth/login");
-  }
 
   const { events: eventsWithDetails, boxes } = await getEventsWithDetails(supabase, user.id);
-  const events = eventsWithDetails; // For compatibility with existing check
 
   return (
     <div className="container mx-auto py-8 px-4">
@@ -31,7 +24,7 @@ export default async function Events() {
         <CreateEventDialog boxes={boxes || []} />
       </div>
 
-      {!events || events.length === 0 ? (
+      {!eventsWithDetails || eventsWithDetails.length === 0 ? (
         <div className="text-center py-12">
           <CalendarDays className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
           <h3 className="text-lg font-semibold mb-2">Zatím nemáte žádné eventy</h3>

@@ -16,9 +16,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { DeleteAlertDialog } from "@/components/delete-alert-dialog";
-import { deleteBox } from "@/app/boxes/actions";
+import { deleteBox } from "@/app/admin/boxes/actions";
 import { useUser } from "@/components/providers/user-provider";
 import { SystemRole } from "@/types/database";
+import { AppPermission } from "@/utils/permissions";
 
 interface BoxCardProps {
   box: BoxType;
@@ -27,7 +28,7 @@ interface BoxCardProps {
 }
 
 export function BoxCard({ box, userEmail, userAvatar }: BoxCardProps) {
-  const { user, hasRole } = useUser();
+  const { user, hasPermission } = useUser();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
 
@@ -39,7 +40,7 @@ export function BoxCard({ box, userEmail, userAvatar }: BoxCardProps) {
   return (
     <>
       <Card className="hover:shadow-lg transition-all  duration-200 relative cursor-pointer group">
-        <Link href={`/boxes/${box.id}`} className="block h-full">
+        <Link href={`/admin/boxes/${box.id}`} className="block h-full">
           <CardHeader>
             <div className="flex items-start gap-4">
               <div className="py-2">
@@ -77,8 +78,8 @@ export function BoxCard({ box, userEmail, userAvatar }: BoxCardProps) {
           </CardContent>
         </Link>
 
-        {(hasRole(SystemRole.OWNER) ||
-          (hasRole(SystemRole.ADMIN) && box.admin_id === user?.id)) && (
+        {(hasPermission(AppPermission.MANAGE_ALL_BOXES) ||
+          (hasPermission(AppPermission.MANAGE_OWN_BOXES) && box.admin_id === user?.id)) && (
           <div className="absolute top-2 right-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

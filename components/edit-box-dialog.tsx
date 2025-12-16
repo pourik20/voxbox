@@ -22,7 +22,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { updateBox } from "@/app/boxes/actions";
+import { updateBox } from "@/app/admin/boxes/actions";
 import { Box } from "@/types/database";
 
 const formSchema = z.object({

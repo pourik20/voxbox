@@ -2,16 +2,17 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
-import type { Report } from "@/types/database";
 import { SiSmartthings } from "react-icons/si";
 import { ArrowLeft, User } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getBoxOperators } from "../operators-actions";
 import { BoxOperatorsManager } from "../box-operators-manager";
 import { SystemRole } from "@/types/database";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { getUserOrRedirect, AppPermission } from "@/utils/auth-service";
+import { hasStaticPermission } from "@/utils/permissions";
 
 interface BoxPageProps {
   params: Promise<{ id: string }>;
@@ -19,14 +20,8 @@ interface BoxPageProps {
 
 export default async function BoxPage({ params }: BoxPageProps) {
   const { id } = await params;
+  const { user, role } = await getUserOrRedirect();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/auth/login");
-  }
 
   // Fetch box
   const { data: box, error: boxError } = await supabase
@@ -42,11 +37,12 @@ export default async function BoxPage({ params }: BoxPageProps) {
   // Permission Check: Owner OR Assigned Admin
   // If user is Owner, they can see/manage everything.
   // If user is the Assigned Admin, they can see/manage this box.
-  const isOwner = user.app_metadata.role === SystemRole.OWNER;
+  const canManageAll = hasStaticPermission(role, AppPermission.MANAGE_ALL_BOXES);
+  const canManageOwn = hasStaticPermission(role, AppPermission.MANAGE_OWN_BOXES);
   const isAssignedAdmin = box.admin_id === user.id;
 
-  if (!isOwner && !isAssignedAdmin) {
-    redirect("/boxes");
+  if (!canManageAll && !(canManageOwn && isAssignedAdmin)) {
+    redirect("/admin/boxes");
   }
 
   // Fetch Admin Details (Avatar + Email)
@@ -86,7 +82,7 @@ export default async function BoxPage({ params }: BoxPageProps) {
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="mb-6">
-        <Link href="/boxes">
+        <Link href="/admin/boxes">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Zpět na boxy

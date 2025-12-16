@@ -6,18 +6,12 @@ import { Badge } from "@/components/ui/badge";
 
 import { getEventStats } from "@/app/events/service";
 import { EventLiveStats } from "@/components/event-live-stats";
+import { getUserOrRedirect } from "@/utils/auth-service";
 
 export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { user } = await getUserOrRedirect();
   const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/auth/login");
-  }
 
   // Fetch event details
   const { data: event, error } = await supabase.from("events").select("*").eq("id", id).single();

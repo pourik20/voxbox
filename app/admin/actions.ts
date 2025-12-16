@@ -4,24 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { SystemRole } from "@/types/database";
-
-// Helper to ensure user is authorized (Owner or Admin)
-async function ensureAuthorizedUser() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error("Unauthorized: Not logged in");
-  }
-
-  const role = user.app_metadata.role;
-  if (role !== SystemRole.OWNER && role !== SystemRole.ADMIN) {
-    throw new Error("Unauthorized: Insufficient permissions");
-  }
-  return user;
-}
+import { authorize, AppPermission } from "@/utils/auth-service";
 
 export interface UserResult {
   id: string;
@@ -31,8 +14,9 @@ export interface UserResult {
 }
 
 export async function searchUsers(query: string): Promise<UserResult[]> {
-  const currentUser = await ensureAuthorizedUser();
-  const currentRole = currentUser.app_metadata.role;
+  const { user: currentUser, role: currentRole } = await authorize(
+    AppPermission.MANAGE_LOWER_USERS
+  );
   const adminClient = createAdminClient();
 
   // Fetch all users
@@ -80,8 +64,9 @@ export async function searchUsers(query: string): Promise<UserResult[]> {
 }
 
 export async function updateUserRole(userId: string, newRole: string) {
-  const currentUser = await ensureAuthorizedUser();
-  const currentRole = currentUser.app_metadata.role;
+  const { user: currentUser, role: currentRole } = await authorize(
+    AppPermission.MANAGE_LOWER_USERS
+  );
   const adminClient = createAdminClient();
 
   // Validate allowed roles for Admin
@@ -121,8 +106,9 @@ export async function updateUserRole(userId: string, newRole: string) {
 }
 
 export async function deleteUser(userId: string) {
-  const currentUser = await ensureAuthorizedUser();
-  const currentRole = currentUser.app_metadata.role;
+  const { user: currentUser, role: currentRole } = await authorize(
+    AppPermission.MANAGE_LOWER_USERS
+  );
   const adminClient = createAdminClient();
 
   // Validate that we are not deleting ourselves

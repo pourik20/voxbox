@@ -12,7 +12,6 @@ export interface OperatorResult {
   avatar_url?: string;
 }
 
-// 1. Search for available operators
 export async function searchOperators(query: string): Promise<OperatorResult[]> {
   // Only Admin or Owner can search operators
   await authorize(AppPermission.MANAGE_LOWER_USERS);
@@ -47,7 +46,6 @@ export async function searchOperators(query: string): Promise<OperatorResult[]> 
     }));
 }
 
-// 2. Get operators assigned to a specific box
 export async function getBoxOperators(boxId: string): Promise<OperatorResult[]> {
   const supabase = await createClient();
 
@@ -89,7 +87,6 @@ export async function getBoxOperators(boxId: string): Promise<OperatorResult[]> 
   return operators;
 }
 
-// 3. Add operator to box
 export async function addOperatorToBox(boxId: string, operatorId: string) {
   try {
     const { user, role } = await authorize(AppPermission.MANAGE_OWN_BOXES);
@@ -121,14 +118,13 @@ export async function addOperatorToBox(boxId: string, operatorId: string) {
       return { error: "Chyba při přidávání operátora" };
     }
 
-    revalidatePath(`/boxes/${boxId}`);
+    revalidatePath(`/admin/boxes/${boxId}`);
     return { success: true };
   } catch (err: any) {
     return { error: err.message || "Unauthorized" };
   }
 }
 
-// 4. Remove operator from box
 export async function removeOperatorFromBox(boxId: string, operatorId: string) {
   try {
     const { user, role } = await authorize(AppPermission.MANAGE_OWN_BOXES);
@@ -157,7 +153,7 @@ export async function removeOperatorFromBox(boxId: string, operatorId: string) {
       return { error: "Chyba při odebírání operátora" };
     }
 
-    revalidatePath(`/boxes/${boxId}`);
+    revalidatePath(`/admin/boxes/${boxId}`);
     return { success: true };
   } catch (err: any) {
     return { error: err.message || "Unauthorized" };
