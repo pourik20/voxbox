@@ -32,10 +32,13 @@ import { DeleteAlertDialog } from "@/components/delete-alert-dialog";
 import { deleteEvent } from "@/app/events/actions";
 import { EditEventDialog } from "@/components/edit-event-dialog";
 import { Box } from "@/types/database";
+import { useUser } from "@/components/providers/user-provider";
+import { SystemRole } from "@/types/database";
 
 // ... existing imports
 
 export function EventCard({ event, userEmail, userAvatar, userName, boxes = [] }: EventCardProps) {
+  const { user, hasRole } = useUser();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
 
@@ -140,29 +143,31 @@ export function EventCard({ event, userEmail, userAvatar, userName, boxes = [] }
           </Card>
         </Link>
 
-        <div className="absolute top-2 right-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-muted cursor-pointer">
-                <span className="sr-only">Otevřít menu</span>
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setShowEditDialog(true)}>
-                <Pencil className="mr-1 h-4 w-4" />
-                Upravit
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => setShowDeleteDialog(true)}
-              >
-                <Trash2 className="mr-1 h-4 w-4 text-destructive" />
-                Odstranit
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        {(hasRole(SystemRole.OWNER) || hasRole(SystemRole.ADMIN) || user?.id === event.user_id) && (
+          <div className="absolute top-2 right-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-muted cursor-pointer">
+                  <span className="sr-only">Otevřít menu</span>
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setShowEditDialog(true)}>
+                  <Pencil className="mr-1 h-4 w-4" />
+                  Upravit
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onClick={() => setShowDeleteDialog(true)}
+                >
+                  <Trash2 className="mr-1 h-4 w-4 text-destructive" />
+                  Odstranit
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
       </div>
 
       <EditEventDialog

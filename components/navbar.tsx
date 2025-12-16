@@ -1,5 +1,6 @@
+"use client";
+
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -16,21 +17,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { createClient } from "@/utils/supabase/server";
-import { signOut } from "@/app/auth/actions";
+import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
+import { signOut } from "@/app/auth/actions";
 import { SystemRole } from "@/types/database";
+import { useUser } from "@/components/providers/user-provider";
 
-export async function Navbar() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const userRole = user?.app_metadata?.role;
-  const showAdminMenu = userRole === SystemRole.OWNER || userRole === SystemRole.ADMIN;
-
-  console.log("[Navbar] User role:", userRole, "Show admin menu:", showAdminMenu);
+export function Navbar() {
+  const { user, hasRole } = useUser();
+  const showAdminMenu = hasRole(SystemRole.OWNER) || hasRole(SystemRole.ADMIN);
 
   return (
     <nav className="border-b bg-background">
@@ -42,28 +37,28 @@ export async function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               {showAdminMenu && (
-                <NavigationMenuItem>
-                  <NavigationMenuLink asChild>
-                    <Link href="/boxes" className={navigationMenuTriggerStyle()}>
-                      Boxy
-                    </Link>
-                  </NavigationMenuLink>
-                </NavigationMenuItem>
+                <>
+                  <NavigationMenuItem>
+                    <NavigationMenuLink asChild>
+                      <Link href="/admin/users" className={navigationMenuTriggerStyle()}>
+                        Správa uživatelů
+                      </Link>
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                  <NavigationMenuItem>
+                    <NavigationMenuLink asChild>
+                      <Link href="/boxes" className={navigationMenuTriggerStyle()}>
+                        Boxy
+                      </Link>
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                </>
               )}
-              {(showAdminMenu || userRole === SystemRole.OPERATOR) && (
+              {(showAdminMenu || hasRole(SystemRole.OPERATOR)) && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild>
                     <Link href="/events" className={navigationMenuTriggerStyle()}>
                       Eventy
-                    </Link>
-                  </NavigationMenuLink>
-                </NavigationMenuItem>
-              )}
-              {showAdminMenu && (
-                <NavigationMenuItem>
-                  <NavigationMenuLink asChild>
-                    <Link href="/admin/users" className={navigationMenuTriggerStyle()}>
-                      Správa uživatelů
                     </Link>
                   </NavigationMenuLink>
                 </NavigationMenuItem>
