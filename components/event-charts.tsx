@@ -21,6 +21,7 @@ interface ChartData {
   name: string;
   value: number;
   fill: string;
+  percentage?: string;
   [key: string]: any;
 }
 
@@ -41,6 +42,7 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
         <p className="font-medium text-popover-foreground mb-1">{label}</p>
         <p className="text-sm text-muted-foreground">
           Počet hlasů: <span className="font-bold text-foreground">{payload[0].value}</span>
+          <span className="text-xs ml-2">({payload[0].payload.percentage}%)</span>
         </p>
       </div>
     );

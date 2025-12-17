@@ -15,6 +15,11 @@ interface EventLiveStatsProps {
 export function EventLiveStats({ initialStats, event }: EventLiveStatsProps) {
   const stats = useEventPolling(event, initialStats);
 
+  const getPercentage = (value: number) => {
+    const total = stats.total || 0;
+    return total > 0 ? ((value / total) * 100).toFixed(1) : "0.0";
+  };
+
   const chartData = useMemo(() => {
     return [
       {
@@ -22,24 +27,28 @@ export function EventLiveStats({ initialStats, event }: EventLiveStatsProps) {
         value: stats.a,
         fill: "#3b82f6",
         id: "a",
+        percentage: getPercentage(stats.a),
       },
       {
         name: event.label_b || "Tlačítko B",
         value: stats.b,
         fill: "#ef4444",
         id: "b",
+        percentage: getPercentage(stats.b),
       },
       {
         name: event.label_c || "Tlačítko C",
         value: stats.c,
         fill: "#22c55e",
         id: "c",
+        percentage: getPercentage(stats.c),
       },
       {
         name: event.label_d || "Tlačítko D",
         value: stats.d,
         fill: "#eab308",
         id: "d",
+        percentage: getPercentage(stats.d),
       },
     ].filter((item) => !!event[`label_${item.id}` as keyof typeof event]);
   }, [event, stats]);
@@ -77,7 +86,10 @@ export function EventLiveStats({ initialStats, event }: EventLiveStatsProps) {
                   </div>
                 </div>
               </div>
-              <div className="text-2xl font-bold ml-4">{item.value}</div>
+              <div className="flex items-baseline gap-2">
+                <div className="text-2xl font-bold ml-4">{item.value}</div>
+                <div className="text-sm text-muted-foreground font-medium">{item.percentage}%</div>
+              </div>
             </div>
           ))}
         </div>
