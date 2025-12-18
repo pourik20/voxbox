@@ -31,65 +31,6 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
 
   const stats = await getEventStats(supabase, event);
 
-  // Prepare chart data
-  const chartData = [
-    {
-      name: event.label_a || "A",
-      value: stats.a,
-      fill: "hsl(var(--chart-1))",
-    },
-    {
-      name: event.label_b || "B",
-      value: stats.b,
-      fill: "hsl(var(--chart-2))",
-    },
-    {
-      name: event.label_c || "C",
-      value: stats.c,
-      fill: "hsl(var(--chart-3))",
-    },
-    {
-      name: event.label_d || "D",
-      value: stats.d,
-      fill: "hsl(var(--chart-4))",
-    },
-  ].filter(
-    (item) =>
-      item.value > 0 ||
-      (item.name !== "A" && item.name !== "B" && item.name !== "C" && item.name !== "D")
-  );
-
-  const finalChartData = [
-    {
-      name: event.label_a || "Tlačítko A",
-      value: stats.a,
-      fill: "#3b82f6", // blue-500
-      id: "a",
-    },
-    {
-      name: event.label_b || "Tlačítko B",
-      value: stats.b,
-      fill: "#ef4444", // red-500
-      id: "b",
-    },
-    {
-      name: event.label_c || "Tlačítko C",
-      value: stats.c,
-      fill: "#22c55e", // green-500
-      id: "c",
-    },
-    {
-      name: event.label_d || "Tlačítko D",
-      value: stats.d,
-      fill: "#eab308", // yellow-500
-      id: "d",
-    },
-  ].filter(
-    (item) =>
-      // Show only if it has a custom label
-      !!event[`label_${item.id}` as keyof typeof event]
-  );
-
   const isActive =
     event.date_start && event.date_end
       ? new Date() >= new Date(event.date_start) && new Date() <= new Date(event.date_end)
