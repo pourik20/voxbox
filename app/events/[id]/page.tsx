@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { getEventStats } from "@/app/events/service";
 import { EventLiveStats } from "@/components/event-live-stats";
 import { getUserOrRedirect } from "@/utils/auth-service";
+import { ExportCsvButton } from "@/components/export-csv-button";
+import { ShareEventButton } from "@/components/share-event-button";
 
 export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -144,6 +146,15 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 </span>
               </div>
             </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <ShareEventButton
+              publicUrl={`${
+                process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+              }/share/${id}`}
+            />
+            <ExportCsvButton eventId={id} />
           </div>
         </div>
       </div>

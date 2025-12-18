@@ -22,6 +22,7 @@ export const metadata: Metadata = {
 
 import { createClient } from "@/utils/supabase/server";
 import { UserProvider } from "@/components/providers/user-provider";
+import { Toaster } from "@/components/ui/sonner";
 
 export default async function RootLayout({
   children,
@@ -39,6 +40,7 @@ export default async function RootLayout({
         <UserProvider user={user}>
           <Navbar />
           {children}
+          <Toaster />
         </UserProvider>
       </body>
     </html>

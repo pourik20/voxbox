@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { EventInsert, SystemRole } from "@/types/database";
 import { authorize, AppPermission } from "@/utils/auth-service";
@@ -124,10 +125,61 @@ export async function updateEvent(
       return { error: "Chyba při aktualizaci eventu" };
     }
 
-    revalidatePath("/events");
     revalidatePath(`/events/${id}`);
     return { success: true };
   } catch (err: any) {
     return { error: err.message || "Unauthorized" };
+  }
+}
+
+export async function exportEventStatsCsv(id: string) {
+  try {
+    const supabase = createAdminClient();
+
+    // 1. Fetch event
+    const { data: event, error: eventError } = await supabase
+      .from("events")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (eventError || !event) {
+      throw new Error("Event nenalezen");
+    }
+
+    // 2. Initial stats
+    const { getEventStats } = await import("./service");
+    const stats = await getEventStats(supabase, event);
+
+    // 3. Prepare headers and data
+    const labelA = event.label_a || "Tlačítko A";
+    const labelB = event.label_b || "Tlačítko B";
+    const labelC = event.label_c || "Tlačítko C";
+    const labelD = event.label_d || "Tlačítko D";
+
+    const headers = [
+      "Timestamp",
+      `"${labelA}"`,
+      `"${labelB}"`,
+      `"${labelC}"`,
+      `"${labelD}"`,
+      "Total",
+    ];
+    const row = [new Date().toISOString(), stats.a, stats.b, stats.c, stats.d, stats.total];
+
+    const csvContent = [headers.join(","), row.join(",")].join("\n");
+    const cleanTitle = event.title
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, "_")
+      .replace(/[^a-zA-Z0-9_]/g, "")
+      .toLowerCase();
+
+    const filename = `${cleanTitle}_data.csv`;
+
+    return { success: true, csv: csvContent, filename };
+  } catch (err: any) {
+    console.error("Export error:", err);
+    return { error: err.message || "Export failed" };
   }
 }
