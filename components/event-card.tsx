@@ -104,33 +104,44 @@ export function EventCard({ event, userEmail, userAvatar, userName, boxes = [] }
                   <div className="p-2 bg-muted rounded-full mb-3">
                     <CalendarDays className="h-5 w-5 text-muted-foreground" />
                   </div>
-                  <div className="text-sm font-medium mb-2">
+                  {/* <div className="text-sm font-medium mb-2">
                     {event.date_start && event.date_end
                       ? "Období eventu"
                       : event.date_start
                       ? "Datum začátku"
                       : "Datum eventu"}
-                  </div>
-                  <div className="mt-auto">
+                  </div> */}
+                  <div className="mt-auto w-full flex flex-col items-center justify-center gap-1">
                     {event.date_start && event.date_end ? (
-                      <div className="text-sm font-semibold text-center">
-                        {new Date(event.date_start).toLocaleDateString("cs-CZ", {
-                          day: "numeric",
-                          month: "short",
-                        })}{" "}
-                        →{" "}
-                        {new Date(event.date_end).toLocaleDateString("cs-CZ", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </div>
+                      <>
+                        <div className="text-sm font-semibold text-center leading-tight">
+                          {new Date(event.date_start).toLocaleString("cs-CZ", {
+                            day: "numeric",
+                            month: "numeric",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </div>
+                        <div className="text-muted-foreground text-xs">↓</div>
+                        <div className="text-sm font-semibold text-center leading-tight">
+                          {new Date(event.date_end).toLocaleString("cs-CZ", {
+                            day: "numeric",
+                            month: "numeric",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </div>
+                      </>
                     ) : event.date_start ? (
                       <div className="text-sm font-semibold">
-                        {new Date(event.date_start).toLocaleDateString("cs-CZ", {
+                        {new Date(event.date_start).toLocaleString("cs-CZ", {
                           day: "numeric",
-                          month: "long",
+                          month: "numeric",
                           year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
                         })}
                       </div>
                     ) : (

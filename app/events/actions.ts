@@ -8,8 +8,8 @@ import { authorize, AppPermission } from "@/utils/auth-service";
 export async function createEvent(data: {
   title: string;
   boxId: string;
-  dateStart: Date;
-  dateEnd: Date;
+  dateStart: string;
+  dateEnd: string;
   labelA?: string;
   labelB?: string;
   labelC?: string;
@@ -23,8 +23,8 @@ export async function createEvent(data: {
       user_id: user.id, // Store creator (could be Admin/Operator/Owner)
       title: data.title,
       box_id: data.boxId,
-      date_start: data.dateStart.toISOString(),
-      date_end: data.dateEnd.toISOString(),
+      date_start: data.dateStart,
+      date_end: data.dateEnd,
       label_a: data.labelA || null,
       label_b: data.labelB || null,
       label_c: data.labelC || null,

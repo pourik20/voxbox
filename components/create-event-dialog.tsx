@@ -27,11 +27,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Command,
@@ -44,22 +40,25 @@ import {
 import { createEvent } from "@/app/events/actions";
 import { Box } from "@/types/database";
 
-const formSchema = z.object({
-  title: z.string().min(2, {
-    message: "Název musí mít alespoň 2 znaky.",
-  }),
-  boxId: z.string().min(1, {
-    message: "Prosím vyberte box.",
-  }),
-  dateRange: z.object({
-    from: z.date(),
-    to: z.date(),
-  }),
-  labelA: z.string().optional(),
-  labelB: z.string().optional(),
-  labelC: z.string().optional(),
-  labelD: z.string().optional(),
-});
+const formSchema = z
+  .object({
+    title: z.string().min(2, {
+      message: "Název musí mít alespoň 2 znaky.",
+    }),
+    boxId: z.string().min(1, {
+      message: "Prosím vyberte box.",
+    }),
+    dateStart: z.date(),
+    dateEnd: z.date(),
+    labelA: z.string().optional(),
+    labelB: z.string().optional(),
+    labelC: z.string().optional(),
+    labelD: z.string().optional(),
+  })
+  .refine((data) => data.dateEnd > data.dateStart, {
+    message: "Datum konce musí být později než datum začátku",
+    path: ["dateEnd"],
+  });
 
 interface CreateEventDialogProps {
   boxes: Box[];
@@ -77,15 +76,32 @@ export function CreateEventDialog({ boxes }: CreateEventDialogProps) {
       labelB: "",
       labelC: "",
       labelD: "",
+      // Initialize dates to next hour for better UX? Or just undefined/now.
+      // Let's leave them undefined for now so user has to pick, or default to now
+      // dateStart: new Date(),
+      // dateEnd: new Date(),
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    // Helper to format date as YYYY-MM-DDTHH:mm:ss.sss (Local Time)
+    const toLocalISO = (date: Date) => {
+      const pad = (n: number) => n.toString().padStart(2, "0");
+      const yyyy = date.getFullYear();
+      const MM = pad(date.getMonth() + 1);
+      const dd = pad(date.getDate());
+      const hh = pad(date.getHours());
+      const mm = pad(date.getMinutes());
+      const ss = pad(date.getSeconds());
+      const ms = date.getMilliseconds().toString().padStart(3, "0");
+      return `${yyyy}-${MM}-${dd}T${hh}:${mm}:${ss}.${ms}`;
+    };
+
     const result = await createEvent({
       title: values.title,
       boxId: values.boxId,
-      dateStart: values.dateRange.from,
-      dateEnd: values.dateRange.to,
+      dateStart: toLocalISO(values.dateStart),
+      dateEnd: toLocalISO(values.dateEnd),
       labelA: values.labelA,
       labelB: values.labelB,
       labelC: values.labelC,
@@ -101,6 +117,17 @@ export function CreateEventDialog({ boxes }: CreateEventDialogProps) {
     }
   }
 
+  // Helper to update time on a date object
+  const setTime = (date: Date | undefined, timeString: string): Date | undefined => {
+    if (!date) return undefined;
+    if (!timeString) return date;
+    const [hours, minutes] = timeString.split(":").map(Number);
+    const newDate = new Date(date);
+    newDate.setHours(hours);
+    newDate.setMinutes(minutes);
+    return newDate;
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -109,12 +136,10 @@ export function CreateEventDialog({ boxes }: CreateEventDialogProps) {
           Přidat event
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Vytvořit nový event</DialogTitle>
-          <DialogDescription>
-            Vyplňte podrobnosti pro nový event.
-          </DialogDescription>
+          <DialogDescription>Vyplňte podrobnosti pro nový event.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -150,8 +175,7 @@ export function CreateEventDialog({ boxes }: CreateEventDialogProps) {
                           )}
                         >
                           {field.value
-                            ? boxes.find((box) => box.id === field.value)
-                                ?.title ||
+                            ? boxes.find((box) => box.id === field.value)?.title ||
                               boxes.find((box) => box.id === field.value)?.id
                             : "Vyberte box"}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -176,9 +200,7 @@ export function CreateEventDialog({ boxes }: CreateEventDialogProps) {
                                 <Check
                                   className={cn(
                                     "mr-2 h-4 w-4",
-                                    box.id === field.value
-                                      ? "opacity-100"
-                                      : "opacity-0"
+                                    box.id === field.value ? "opacity-100" : "opacity-0"
                                   )}
                                 />
                                 {box.title || box.id}
@@ -194,66 +216,126 @@ export function CreateEventDialog({ boxes }: CreateEventDialogProps) {
               )}
             />
 
+            {/* <div className="grid grid-cols-2 gap-4"> - Removed to stack vertically */}
             <FormField
               control={form.control}
-              name="dateRange"
+              name="dateStart"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Datum trvání</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value?.from ? (
-                            field.value.to ? (
-                              <>
-                                {format(field.value.from, "PPP", {
-                                  locale: cs,
-                                })}{" "}
-                                {" - "}
-                                {format(field.value.to, "PPP", { locale: cs })}
-                              </>
+                  <FormLabel>Datum a čas začátku</FormLabel>
+                  <div className="flex gap-2">
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full pl-3 text-left font-normal flex-1",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value ? (
+                              format(field.value, "P", { locale: cs })
                             ) : (
-                              format(field.value.from, "PPP", { locale: cs })
-                            )
-                          ) : (
-                            <span>Vyberte datum</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="range"
-                        selected={
-                          field.value
-                            ? { from: field.value.from, to: field.value.to }
-                            : undefined
-                        }
-                        onSelect={(range) => {
-                          if (range?.from) {
-                            field.onChange({
-                              from: range.from,
-                              to: range.to || range.from,
-                            });
-                          }
-                        }}
-                        disabled={(date) => date < new Date("1900-01-01")}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                              <span>Vyberte datum</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={(date) => {
+                            // Preserve time if already set, or default to 00:00 or current hours
+                            if (date) {
+                              if (field.value) {
+                                date.setHours(field.value.getHours());
+                                date.setMinutes(field.value.getMinutes());
+                              }
+                              field.onChange(date);
+                            }
+                          }}
+                          disabled={(date) => date < new Date("1900-01-01")}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <Input
+                      type="time"
+                      className="w-[110px]"
+                      value={field.value ? format(field.value, "HH:mm") : ""}
+                      onChange={(e) => {
+                        const newDate = setTime(field.value || new Date(), e.target.value);
+                        if (newDate) field.onChange(newDate);
+                      }}
+                    />
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="dateEnd"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Datum a čas konce</FormLabel>
+                  <div className="flex gap-2">
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full pl-3 text-left font-normal flex-1",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value ? (
+                              format(field.value, "P", { locale: cs })
+                            ) : (
+                              <span>Vyberte datum</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={(date) => {
+                            if (date) {
+                              if (field.value) {
+                                date.setHours(field.value.getHours());
+                                date.setMinutes(field.value.getMinutes());
+                              }
+                              field.onChange(date);
+                            }
+                          }}
+                          disabled={(date) => date < new Date("1900-01-01")}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <Input
+                      type="time"
+                      className="w-[110px]"
+                      value={field.value ? format(field.value, "HH:mm") : ""}
+                      onChange={(e) => {
+                        const newDate = setTime(field.value || new Date(), e.target.value);
+                        if (newDate) field.onChange(newDate);
+                      }}
+                    />
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {/* </div> */}
 
             <div className="grid grid-cols-2 gap-4">
               <FormField

@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
-import { ArrowLeft, CalendarDays, Box, Users } from "lucide-react";
+import { ArrowLeft, Box, CalendarDays, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 
@@ -115,16 +115,32 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 {isActive ? "Aktivní" : "Neaktivní"}
               </Badge>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
+            <div className="flex flex-col gap-2 text-muted-foreground mt-4">
               <div className="flex items-center gap-2">
                 <Box className="h-4 w-4" />
                 <span>{box?.title || (event.box_id ? `Box #${event.box_id}` : "Neznámý box")}</span>
               </div>
+
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4" />
-                <span>
-                  {event.date_start && new Date(event.date_start).toLocaleDateString("cs-CZ")} -{" "}
-                  {event.date_end && new Date(event.date_end).toLocaleDateString("cs-CZ")}
+                <span className="flex items-center gap-2">
+                  {event.date_start &&
+                    new Date(event.date_start).toLocaleString("cs-CZ", {
+                      day: "numeric",
+                      month: "numeric",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                  {event.date_end &&
+                    new Date(event.date_end).toLocaleString("cs-CZ", {
+                      day: "numeric",
+                      month: "numeric",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                 </span>
               </div>
             </div>
