@@ -89,7 +89,17 @@ export function EventCharts({ data }: EventChartsProps) {
                 dataKey="value"
                 radius={[4, 4, 0, 0]}
                 activeBar={({ ...props }: any) => {
-                  return <rect {...props} fill={props.payload.fill} fillOpacity={0.9} />;
+                  const {
+                    stackedBarStart,
+                    tooltipPosition,
+                    parentViewBox,
+                    isActive,
+                    dataKey,
+                    // Active bar specific props that shouldn't be passed to DOM
+                    background,
+                    ...rest
+                  } = props;
+                  return <rect {...rest} fill={props.payload.fill} fillOpacity={0.9} />;
                 }}
               >
                 {data.map((entry, index) => (
