@@ -20,6 +20,14 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Environment Variables
+
+To run this project, you will need to add the following environment variables to your .env.local file:
+
+`NEXT_PUBLIC_SUPABASE_URL`: Your Supabase URL
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Your Supabase Anon Key
+`NEXT_PUBLIC_APP_URL`: The URL of your deployed application (e.g., http://localhost:3000)
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

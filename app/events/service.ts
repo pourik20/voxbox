@@ -214,3 +214,15 @@ export async function getEventsWithDetails(
 
   return { events: eventsWithDetails, boxes: boxes || [] };
 }
+
+export async function getEventById(supabase: SupabaseClient, id: string) {
+  const { data, error } = await supabase.from("events").select("*").eq("id", id).single();
+  if (error) return null;
+  return data;
+}
+
+export async function getBoxById(supabase: SupabaseClient, id: string) {
+  const { data, error } = await supabase.from("boxes").select("title").eq("id", id).single();
+  if (error) return null;
+  return data;
+}
