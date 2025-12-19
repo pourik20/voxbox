@@ -7,7 +7,7 @@ import { ArrowLeft, User } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getBoxOperators } from "../operators-actions";
+import { getBoxOperators } from "../actions";
 import { getBoxById } from "@/utils/services/box-service";
 import { BoxOperatorsManager } from "../box-operators-manager";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

@@ -54,19 +54,14 @@ export async function authorize(
   const auth = await requireUser();
   const { user, role } = auth;
 
-  // 1. Static Permission Check (Fast Fail)
   if (!hasStaticPermission(role, permission)) {
     throw new Error(`Unauthorized: Role '${role}' does not have permission '${permission}'`);
   }
 
-  // 2. Dynamic Context Checks (Row Level / Ownership)
-  // Even if user "can" manage boxes, they might only be allowed to manage *their* boxes.
-
   if (role === SystemRole.OWNER) {
-    return auth; // Owner bypasses dynamic checks
+    return auth;
   }
 
-  // Admin dynamic checks
   if (role === SystemRole.ADMIN) {
     if (context.boxId) {
       const isOwner = await checkBoxOwnership(user.id, context.boxId);
@@ -76,10 +71,8 @@ export async function authorize(
     }
   }
 
-  // Operator dynamic checks
   if (role === SystemRole.OPERATOR) {
     if (context.boxId) {
-      // Operators must be explicitly assigned to the box to do anything with it
       const isAssigned = await checkOperatorAssignment(user.id, context.boxId);
       if (!isAssigned) {
         throw new Error("Unauthorized: You are not assigned to this box");
@@ -90,11 +83,8 @@ export async function authorize(
   return auth;
 }
 
-// Helpers
-
 async function checkBoxOwnership(userId: string, boxId: string): Promise<boolean> {
   const supabase = await createClient();
-  // Using single() implies we expect one record. If error (not found), return false.
   const { data, error } = await supabase.from("boxes").select("admin_id").eq("id", boxId).single();
 
   if (error || !data) return false;
@@ -102,7 +92,6 @@ async function checkBoxOwnership(userId: string, boxId: string): Promise<boolean
 }
 
 async function checkOperatorAssignment(userId: string, boxId: string): Promise<boolean> {
-  // Use admin client to verify assignment safely regardless of RLS state on boxes_operators
   const adminClient = createAdminClient();
 
   const { data } = await adminClient

@@ -6,7 +6,6 @@ import { createReport } from "@/utils/services/report-service";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    console.log("Received report data:", body);
 
     // Validate required fields
     const reportData: ReportInsert = {

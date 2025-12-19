@@ -1,8 +1,15 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { ReportInsert } from "@/types/database";
 
-export async function createReport(supabase: SupabaseClient, reportData: ReportInsert) {
-  const { data, error } = await supabase.from("reports").insert(reportData).select().single();
+export async function createReport(
+  supabase: SupabaseClient,
+  reportData: ReportInsert,
+) {
+  const { data, error } = await supabase
+    .from("reports")
+    .insert(reportData)
+    .select()
+    .single();
 
   if (error) {
     throw error;
@@ -11,7 +18,10 @@ export async function createReport(supabase: SupabaseClient, reportData: ReportI
   return data;
 }
 
-export async function getReportsByBoxId(supabase: SupabaseClient, boxId: string) {
+export async function getReportsByBoxId(
+  supabase: SupabaseClient,
+  boxId: string,
+) {
   const { data, error } = await supabase
     .from("reports")
     .select("*")
@@ -22,11 +32,10 @@ export async function getReportsByBoxId(supabase: SupabaseClient, boxId: string)
   return data;
 }
 
-export async function getReportStatsForBox(supabase: SupabaseClient, boxId: string) {
-  // Optimized query to just get what we need for the admin dashboard
-  // We need: total count of reports, and the latest report for current counters.
-
-  // 1. Get latest report
+export async function getReportStatsForBox(
+  supabase: SupabaseClient,
+  boxId: string,
+) {
   const { data: lastReport, error: lastError } = await supabase
     .from("reports")
     .select("*")
@@ -35,14 +44,13 @@ export async function getReportStatsForBox(supabase: SupabaseClient, boxId: stri
     .limit(1)
     .single();
 
-  // 2. Get total count
   const { count, error: countError } = await supabase
     .from("reports")
     .select("*", { count: "exact", head: true })
     .eq("box_id", boxId);
 
   if (lastError && lastError.code !== "PGRST116") {
-    // Ignore "no rows" error
+    // PGRST116 = no rows found, which is valid for new boxes
     console.error("Error fetching last report:", lastError);
   }
 

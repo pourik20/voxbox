@@ -17,7 +17,9 @@ export async function createEvent(data: {
   labelD?: string;
 }) {
   try {
-    const { user } = await authorize(AppPermission.MANAGE_BOX_EVENTS, { boxId: data.boxId });
+    const { user } = await authorize(AppPermission.MANAGE_BOX_EVENTS, {
+      boxId: data.boxId,
+    });
     const supabase = await createClient();
 
     const eventData: EventInsert = {
@@ -50,7 +52,6 @@ export async function deleteEvent(id: string) {
   try {
     const supabase = await createClient();
 
-    // First, fetch the event details including box_id AND user_id
     const { data: event } = await supabase
       .from("events")
       .select("box_id, user_id")
@@ -59,12 +60,10 @@ export async function deleteEvent(id: string) {
 
     if (!event) return { error: "Event nenalezen" };
 
-    // Check general permission to access the box
     const { user, role } = await authorize(AppPermission.MANAGE_BOX_EVENTS, {
       boxId: event.box_id,
     });
 
-    // Additional restriction for OPERATOR: Can only delete THEIR OWN events
     if (role === SystemRole.OPERATOR) {
       if (event.user_id !== user.id) {
         return { error: "Unauthorized: You can only delete your own events" };
@@ -72,7 +71,6 @@ export async function deleteEvent(id: string) {
     }
 
     const { error } = await supabase.from("events").delete().eq("id", id);
-    // Note: We don't restrict by user_id anymore, because Admins/Owners can delete events created by others
 
     if (error) {
       console.error("Error deleting event:", error);
@@ -97,15 +95,14 @@ export async function updateEvent(
     label_b: string | null;
     label_c: string | null;
     label_d: string | null;
-  }
+  },
 ) {
   try {
-    // 1. Check target box permission (can I creating event on this box?)
-    const { user, role } = await authorize(AppPermission.MANAGE_BOX_EVENTS, { boxId: data.box_id });
+    const { user, role } = await authorize(AppPermission.MANAGE_BOX_EVENTS, {
+      boxId: data.box_id,
+    });
     const supabase = await createClient();
 
-    // 2. Operators need to own the event to update it
-    // We must fetch the existing event to verify ownership
     if (role === SystemRole.OPERATOR) {
       const { data: existingEvent } = await supabase
         .from("events")
@@ -136,7 +133,6 @@ export async function exportEventStatsCsv(id: string) {
   try {
     const supabase = createAdminClient();
 
-    // 1. Fetch event
     const { data: event, error: eventError } = await supabase
       .from("events")
       .select("*")
@@ -147,11 +143,9 @@ export async function exportEventStatsCsv(id: string) {
       throw new Error("Event nenalezen");
     }
 
-    // 2. Initial stats
     const { getEventStats } = await import("@/utils/services/event-service");
     const stats = await getEventStats(supabase, event);
 
-    // 3. Prepare headers and data
     const labelA = event.label_a || "Tlačítko A";
     const labelB = event.label_b || "Tlačítko B";
     const labelC = event.label_c || "Tlačítko C";
@@ -165,7 +159,14 @@ export async function exportEventStatsCsv(id: string) {
       `"${labelD}"`,
       "Total",
     ];
-    const row = [new Date().toISOString(), stats.a, stats.b, stats.c, stats.d, stats.total];
+    const row = [
+      new Date().toISOString(),
+      stats.a,
+      stats.b,
+      stats.c,
+      stats.d,
+      stats.total,
+    ];
 
     const csvContent = [headers.join(","), row.join(",")].join("\n");
     const cleanTitle = event.title
