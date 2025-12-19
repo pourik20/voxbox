@@ -5,7 +5,7 @@ import { Users } from "lucide-react";
 import { EventCharts } from "@/components/event-charts";
 import { EventStats } from "@/app/events/service";
 import { Event } from "@/types/database";
-import { useEventPolling } from "@/hooks/use-event-polling";
+import { useEventLiveStats } from "@/hooks/use-event-live-stats";
 
 interface EventLiveStatsProps {
   initialStats: EventStats;
@@ -13,7 +13,7 @@ interface EventLiveStatsProps {
 }
 
 export function EventLiveStats({ initialStats, event }: EventLiveStatsProps) {
-  const stats = useEventPolling(event, initialStats);
+  const stats = useEventLiveStats(event, initialStats);
 
   const getPercentage = (value: number) => {
     const total = stats.total || 0;
