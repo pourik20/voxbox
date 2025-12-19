@@ -148,7 +148,7 @@ export async function exportEventStatsCsv(id: string) {
     }
 
     // 2. Initial stats
-    const { getEventStats } = await import("./service");
+    const { getEventStats } = await import("@/utils/services/event-service");
     const stats = await getEventStats(supabase, event);
 
     // 3. Prepare headers and data

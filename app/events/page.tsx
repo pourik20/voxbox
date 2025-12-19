@@ -3,7 +3,7 @@ import { CalendarDays } from "lucide-react";
 import type { Event as EventType } from "@/types/database";
 import { EventCard } from "@/components/event-card";
 import { CreateEventDialog } from "@/components/create-event-dialog";
-import { getEventsWithDetails } from "@/app/events/service";
+import { getEventsWithDetails } from "@/utils/services/event-service";
 import { getUserOrRedirect } from "@/utils/auth-service";
 
 export default async function Events() {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { getEventStats, EventStats } from "@/app/events/service";
+import { getEventStats, EventStats } from "@/utils/services/event-service";
 import { Event } from "@/types/database";
 
 export function useEventLiveStats(event: Event, initialStats: EventStats) {
@@ -12,7 +12,6 @@ export function useEventLiveStats(event: Event, initialStats: EventStats) {
     const supabase = createClient();
 
     const fetchStats = async () => {
-      console.log("Fetching new stats...");
       try {
         const newStats = await getEventStats(supabase, event);
         setStats(newStats);

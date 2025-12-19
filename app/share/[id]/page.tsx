@@ -2,7 +2,8 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { notFound } from "next/navigation";
 import { Box, CalendarDays, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { getEventStats } from "@/app/events/service";
+import { getEventStats, getEventById } from "@/utils/services/event-service";
+import { getBoxTitleById } from "@/utils/services/box-service";
 import { EventLiveStats } from "@/components/event-live-stats";
 import { ExportCsvButton } from "@/components/export-csv-button";
 
@@ -11,18 +12,14 @@ export default async function PublicEventDetail({ params }: { params: Promise<{ 
   const supabase = createAdminClient();
 
   // Fetch event details using Admin client (bypassing RLS)
-  const { data: event, error } = await supabase.from("events").select("*").eq("id", id).single();
+  const event = await getEventById(supabase, id);
 
-  if (error || !event) {
+  if (!event) {
     notFound();
   }
 
   // Fetch box details
-  const { data: box } = await supabase
-    .from("boxes")
-    .select("title")
-    .eq("id", event.box_id)
-    .single();
+  const box = event.box_id ? await getBoxTitleById(supabase, event.box_id) : null;
 
   const stats = await getEventStats(supabase, event);
 

@@ -1,11 +1,12 @@
-import { createClient } from '@/utils/supabase/server'
-import { NextResponse } from 'next/server'
-import type { ReportInsert } from '@/types/database'
+import { createClient } from "@/utils/supabase/server";
+import { NextResponse } from "next/server";
+import type { ReportInsert } from "@/types/database";
+import { createReport } from "@/utils/services/report-service";
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json()
-    console.log('Received report data:', body)
+    const body = await request.json();
+    console.log("Received report data:", body);
 
     // Validate required fields
     const reportData: ReportInsert = {
@@ -16,27 +17,22 @@ export async function POST(request: Request) {
       button4: body.button4 || null,
       timestamp: body.timestamp || null,
       fcount: body.fcount || null,
-    }
+    };
 
     // Insert into Supabase
-    const supabase = await createClient()
-    const { data, error } = await supabase
-      .from('reports')
-      .insert(reportData)
-      .select()
-      .single()
+    const supabase = await createClient();
 
-    if (error) {
-      console.error('Supabase error:', error)
-      return NextResponse.json(
-        { error: 'Chyba při ukládání dat' },
-        { status: 500 }
-      )
+    let data;
+    try {
+      data = await createReport(supabase, reportData);
+    } catch (e) {
+      console.error("Supabase error:", e);
+      return NextResponse.json({ error: "Chyba při ukládání dat" }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, data }, { status: 201 })
+    return NextResponse.json({ success: true, data }, { status: 201 });
   } catch (error) {
-    console.error('API error:', error)
-    return NextResponse.json({ error: 'Neplatný formát dat' }, { status: 400 })
+    console.error("API error:", error);
+    return NextResponse.json({ error: "Neplatný formát dat" }, { status: 400 });
   }
 }

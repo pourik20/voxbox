@@ -4,7 +4,8 @@ import { ArrowLeft, Box, CalendarDays, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 
-import { getEventStats, getEventById, getBoxById } from "@/app/events/service";
+import { getEventStats, getEventById } from "@/utils/services/event-service";
+import { getBoxById } from "@/utils/services/box-service";
 import { EventLiveStats } from "@/components/event-live-stats";
 import { getUserOrRedirect } from "@/utils/auth-service";
 import { ExportCsvButton } from "@/components/export-csv-button";

@@ -1,6 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { Event, SystemRole } from "@/types/database"; // Ensure SystemRole is exported from types
-import { requireUser } from "@/utils/auth-service";
+import { Event, SystemRole } from "@/types/database";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 export interface EventStats {
@@ -9,6 +8,18 @@ export interface EventStats {
   c: number;
   d: number;
   total: number;
+}
+
+export interface EventWithDetails extends Event {
+  box_name?: string;
+  response_count?: number;
+  is_active?: boolean;
+}
+
+export async function getEventById(supabase: SupabaseClient, id: string) {
+  const { data, error } = await supabase.from("events").select("*").eq("id", id).single();
+  if (error) return null;
+  return data;
 }
 
 export async function getEventStats(supabase: SupabaseClient, event: Event): Promise<EventStats> {
@@ -85,12 +96,6 @@ export async function getEventStats(supabase: SupabaseClient, event: Event): Pro
   }
 
   return stats;
-}
-
-export interface EventWithDetails extends Event {
-  box_name?: string;
-  response_count?: number;
-  is_active?: boolean;
 }
 
 export async function getEventsWithDetails(
@@ -213,16 +218,4 @@ export async function getEventsWithDetails(
     : [];
 
   return { events: eventsWithDetails, boxes: boxes || [] };
-}
-
-export async function getEventById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase.from("events").select("*").eq("id", id).single();
-  if (error) return null;
-  return data;
-}
-
-export async function getBoxById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase.from("boxes").select("title").eq("id", id).single();
-  if (error) return null;
-  return data;
 }

@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Users } from "lucide-react";
 import { EventCharts } from "@/components/event-charts";
-import { EventStats } from "@/app/events/service";
+import { EventStats } from "@/utils/services/event-service";
 import { Event } from "@/types/database";
 import { useEventLiveStats } from "@/hooks/use-event-live-stats";
 

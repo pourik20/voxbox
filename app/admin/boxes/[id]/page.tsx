@@ -8,11 +8,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getBoxOperators } from "../operators-actions";
+import { getBoxById } from "@/utils/services/box-service";
 import { BoxOperatorsManager } from "../box-operators-manager";
-import { SystemRole } from "@/types/database";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getUserOrRedirect, AppPermission } from "@/utils/auth-service";
 import { hasStaticPermission } from "@/utils/permissions";
+import { getReportStatsForBox } from "@/utils/services/report-service";
 
 interface BoxPageProps {
   params: Promise<{ id: string }>;
@@ -24,13 +25,9 @@ export default async function BoxPage({ params }: BoxPageProps) {
   const supabase = await createClient();
 
   // Fetch box
-  const { data: box, error: boxError } = await supabase
-    .from("boxes")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const box = await getBoxById(supabase, id);
 
-  if (boxError || !box) {
+  if (!box) {
     notFound();
   }
 
@@ -60,18 +57,9 @@ export default async function BoxPage({ params }: BoxPageProps) {
   }
 
   // Fetch reports for this box (for stats)
-  const { data: reports, error: reportsError } = await supabase
-    .from("reports")
-    .select("*")
-    .eq("box_id", id)
-    .order("timestamp", { ascending: false });
+  // Fetch reports stats
+  const { lastReport, totalReports } = await getReportStatsForBox(supabase, id);
 
-  if (reportsError) {
-    console.error("Error fetching reports:", reportsError);
-  }
-
-  const totalReports = reports?.length || 0;
-  const lastReport = reports?.[0];
   const totalClicks = lastReport
     ? lastReport.button1 + lastReport.button2 + lastReport.button3 + lastReport.button4
     : 0;
