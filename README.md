@@ -1,44 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# voxBox
 
-## Getting Started
+Mobilní IoT systém pro rychlý a anonymní sběr zpětné vazby prostřednictvím zařízení s fyzickými tlačítky.
 
-First, run the development server:
+## Rychlý start
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1.  Nainstalujte závislosti:
+
+    ```bash
+    pnpm install
+    ```
+
+2.  Spusťte vývojový server:
+
+    ```bash
+    pnpm dev
+    ```
+
+3.  Otevřete [http://localhost:3000](http://localhost:3000).
+
+## Konfigurace
+
+Pro spuštění projektu je potřeba vytvořit soubor `.env.local` s následujícími proměnnými:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=vaše-supabase-url
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=váš-supabase-anonymní-klíč
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Struktura projektu
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Hlavní Technologie
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Next.js (App Router)**: Frontend i Backend framework.
+- **Supabase**: Databáze (PostgreSQL) a Autentifikace.
+- **Shadcn/ui & Tailwind CSS**: UI komponenty a stylování.
 
-## Environment Variables
+### Adresářová Struktura
 
-To run this project, you will need to add the following environment variables to your .env.local file:
+#### `app/` (Routing a Stránky)
 
-`NEXT_PUBLIC_SUPABASE_URL`: Your Supabase URL
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Your Supabase Anon Key
-`NEXT_PUBLIC_APP_URL`: The URL of your deployed application (e.g., http://localhost:3000)
+- `page.tsx`: Landing page (domovská stránka).
+- `auth/`: Stránky pro přihlášení, registraci a ověření emailu.
+- `admin/`: Administrátorské rozhraní.
+  - `boxes/`: Správa IoT krabiček (Boxů).
+  - `users/`: Správa uživatelů.
+- `events/`: Správa Eventů (kampaní).
+  - `[id]/`: Detail eventu (statistiky, editace).
+- `share/[id]/`: **Veřejná** stránka pro sdílení výsledků eventu.
+- `api/`: API endpointy.
 
-## Learn More
+#### `components/` (UI Prvky)
 
-To learn more about Next.js, take a look at the following resources:
+- `ui/`: Základní komponenty (Button, Input, Dialog...).
+- **Feature komponenty**: Specifické pro aplikaci, např.:
+  - `event-card.tsx`, `event-actions-menu.tsx`: Zobrazení eventů a akcí.
+  - `event-charts.tsx`, `event-live-stats.tsx`: Grafy a real-time statistiky.
+  - `create-event-dialog.tsx`, `edit-event-dialog.tsx`: Formuláře.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+#### `utils/` (Logika a Pomocné Funkce)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `supabase/`: Konfigurace klienta pro databázi.
+- `services/`: **Data Access Layer (DAL)** - komunikace s databází.
+  - `box-service.ts`: Správa boxů a oprávnění.
+  - `event-service.ts`: CRUD operace pro eventy.
+  - `report-service.ts`: Práce s raw daty (hlasy).
+- `auth-service.ts`: Logika rolí (Owner > Admin > Operator > User).
 
-## Deploy on Vercel
+#### `types/`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- TypeScript definice databázových tabulek (`Event`, `Box`, `User`) a rolí.
