@@ -10,6 +10,9 @@ import { EventLiveStats } from "@/components/event-live-stats";
 import { getUserOrRedirect } from "@/utils/auth-service";
 import { ExportCsvButton } from "@/components/export-csv-button";
 import { ShareEventButton } from "@/components/share-event-button";
+import { EventDetailActions } from "@/components/event-detail-actions"; // NEW
+import { getAccessibleBoxes } from "@/utils/services/box-service"; // NEW
+import { SystemRole } from "@/types/database"; // NEW
 
 export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,8 +26,12 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
     redirect("/events");
   }
 
-  // Fetch box details
+  // Fetch box details (existing logic)
   const box = event.box_id ? await getBoxById(supabase, event.box_id) : null;
+
+  // Fetch accessible boxes for the Edit Dialog
+  const role = (user.app_metadata.role as SystemRole) || SystemRole.USER;
+  const accessibleBoxes = await getAccessibleBoxes(supabase, user.id, role);
 
   const stats = await getEventStats(supabase, event);
 
@@ -93,6 +100,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
               }/share/${id}`}
             />
             <ExportCsvButton eventId={id} />
+            <EventDetailActions event={event} boxes={accessibleBoxes} />
           </div>
         </div>
       </div>

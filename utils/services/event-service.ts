@@ -17,19 +17,12 @@ export interface EventWithDetails extends Event {
 }
 
 export async function getEventById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const { data, error } = await supabase.from("events").select("*").eq("id", id).single();
   if (error) return null;
   return data;
 }
 
-export async function getEventStats(
-  supabase: SupabaseClient,
-  event: Event,
-): Promise<EventStats> {
+export async function getEventStats(supabase: SupabaseClient, event: Event): Promise<EventStats> {
   // Delta = (Snapshot at End) - (Baseline at Start)
   let endSnapshotQuery = supabase
     .from("reports")
@@ -96,7 +89,7 @@ export async function getEventStats(
 
 export async function getEventsWithDetails(
   supabase: SupabaseClient,
-  userId: string,
+  userId: string
 ): Promise<{ events: EventWithDetails[]; boxes: any[] }> {
   const {
     data: { user },
@@ -141,9 +134,7 @@ export async function getEventsWithDetails(
       boxesQuery = supabase.from("boxes").select("*").in("id", assignedIds);
       accessibleBoxIds = assignedIds;
 
-      eventQuery = eventQuery
-        .eq("user_id", userId)
-        .in("box_id", accessibleBoxIds);
+      eventQuery = eventQuery.eq("user_id", userId).in("box_id", accessibleBoxIds);
     } else {
       return { events: [], boxes: [] };
     }
@@ -167,8 +158,7 @@ export async function getEventsWithDetails(
           const box = boxes?.find((b) => b.id === event.box_id);
           const isActive =
             event.date_start && event.date_end
-              ? new Date() >= new Date(event.date_start) &&
-                new Date() <= new Date(event.date_end)
+              ? new Date() >= new Date(event.date_start) && new Date() <= new Date(event.date_end)
               : false;
 
           const stats = await getEventStats(supabase, event);
@@ -177,12 +167,11 @@ export async function getEventsWithDetails(
           return {
             ...event,
             box_name:
-              box?.title ||
-              (event.box_id ? "Box #" + event.box_id.slice(0, 8) : "Žádný box"),
+              box?.title || (event.box_id ? "Box #" + event.box_id.slice(0, 8) : "Žádný box"),
             response_count: responseCount,
             is_active: isActive,
           };
-        }),
+        })
       )
     : [];
 
