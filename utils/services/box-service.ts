@@ -1,18 +1,26 @@
-import { SupabaseClient } from "@supabase/supabase-js";
-import { Box, BoxUpdate } from "@/types/database";
+import { SupabaseClient } from '@supabase/supabase-js'
+import { Box, BoxUpdate } from '@/types/database'
 
 export async function getBoxById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase.from("boxes").select("*").eq("id", id).single();
+  const { data, error } = await supabase
+    .from('boxes')
+    .select('*')
+    .eq('id', id)
+    .single()
 
-  if (error) return null;
-  return data;
+  if (error) return null
+  return data
 }
 
 export async function getBoxTitleById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase.from("boxes").select("title").eq("id", id).single();
+  const { data, error } = await supabase
+    .from('boxes')
+    .select('title')
+    .eq('id', id)
+    .single()
 
-  if (error) return null;
-  return data;
+  if (error) return null
+  return data
 }
 
 // --- CRUD Operations ---
@@ -24,71 +32,82 @@ export async function createBox(
   title: string
 ) {
   // Check if box with this ID already exists
-  const { data: existingBox } = await supabase.from("boxes").select("id").eq("id", boxId).single();
+  const { data: existingBox } = await supabase
+    .from('boxes')
+    .select('id')
+    .eq('id', boxId)
+    .single()
 
   if (existingBox) {
-    return { error: "Box s tímto ID již existuje" };
+    return { error: 'Box s tímto ID již existuje' }
   }
 
   const { data, error } = await supabase
-    .from("boxes")
+    .from('boxes')
     .insert({
       id: boxId,
       admin_id: adminId,
       title: title || null,
     })
     .select()
-    .single();
+    .single()
 
   if (error) {
-    console.error("Error creating box:", error);
-    return { error: "Chyba při vytváření boxu" };
+    console.error('Error creating box:', error)
+    return { error: 'Chyba při vytváření boxu' }
   }
 
-  return { data };
+  return { data }
 }
 
-export async function updateBox(supabase: SupabaseClient, boxId: string, updates: BoxUpdate) {
+export async function updateBox(
+  supabase: SupabaseClient,
+  boxId: string,
+  updates: BoxUpdate
+) {
   const { data, error } = await supabase
-    .from("boxes")
+    .from('boxes')
     .update(updates)
-    .eq("id", boxId)
+    .eq('id', boxId)
     .select()
-    .single();
+    .single()
 
   if (error) {
-    console.error("Error updating box:", error);
-    return { error: "Chyba při aktualizaci boxu" };
+    console.error('Error updating box:', error)
+    return { error: 'Chyba při aktualizaci boxu' }
   }
 
-  return { data };
+  return { data }
 }
 
 export async function deleteBox(supabase: SupabaseClient, boxId: string) {
-  const { error } = await supabase.from("boxes").delete().eq("id", boxId);
+  const { error } = await supabase.from('boxes').delete().eq('id', boxId)
 
   if (error) {
-    console.error("Error deleting box:", error);
-    return { error: "Chyba při mazání boxu" };
+    console.error('Error deleting box:', error)
+    return { error: 'Chyba při mazání boxu' }
   }
 
-  return { success: true };
+  return { success: true }
 }
 
 // --- Operator Management ---
 
-export async function getOperatorIdsForBox(supabase: SupabaseClient, boxId: string) {
+export async function getOperatorIdsForBox(
+  supabase: SupabaseClient,
+  boxId: string
+) {
   const { data, error } = await supabase
-    .from("boxes_operators")
-    .select("user_id")
-    .eq("box_id", boxId);
+    .from('boxes_operators')
+    .select('user_id')
+    .eq('box_id', boxId)
 
   if (error) {
-    console.error("Error fetching operator IDs:", error);
-    return [];
+    console.error('Error fetching operator IDs:', error)
+    return []
   }
 
-  return data?.map((r) => r.user_id) || [];
+  return data?.map((r) => r.user_id) || []
 }
 
 export async function assignOperatorToBox(
@@ -96,20 +115,20 @@ export async function assignOperatorToBox(
   boxId: string,
   operatorId: string
 ) {
-  const { error } = await supabase.from("boxes_operators").insert({
+  const { error } = await supabase.from('boxes_operators').insert({
     box_id: boxId,
     user_id: operatorId,
-  });
+  })
 
   if (error) {
-    if (error.code === "23505") {
-      return { error: "Operátor je již k tomuto boxu přiřazen" };
+    if (error.code === '23505') {
+      return { error: 'Provozovatel je již k tomuto boxu přiřazen' }
     }
-    console.error("Error assigning operator:", error);
-    return { error: "Chyba při přidávání operátora" };
+    console.error('Error assigning operator:', error)
+    return { error: 'Chyba při přidávání provozovatele' }
   }
 
-  return { success: true };
+  return { success: true }
 }
 
 export async function removeOperatorFromBox(
@@ -118,15 +137,15 @@ export async function removeOperatorFromBox(
   operatorId: string
 ) {
   const { error } = await supabase
-    .from("boxes_operators")
+    .from('boxes_operators')
     .delete()
-    .eq("box_id", boxId)
-    .eq("user_id", operatorId);
+    .eq('box_id', boxId)
+    .eq('user_id', operatorId)
 
   if (error) {
-    console.error("Error removing operator:", error);
-    return { error: "Chyba při odebírání operátora" };
+    console.error('Error removing operator:', error)
+    return { error: 'Chyba při odebírání provozovatele' }
   }
 
-  return { success: true };
+  return { success: true }
 }
