@@ -17,9 +17,7 @@ export default async function Events() {
       <div className="mb-8 flex items-start justify-between">
         <div>
           <h1 className="text-3xl font-bold mb-2">Eventy</h1>
-          <p className="text-muted-foreground">
-            Přehled vašich eventů a kampaní pro sběr zpětné vazby
-          </p>
+          <p className="text-muted-foreground">Přehled vašich eventů pro sběr zpětné vazby</p>
         </div>
         <CreateEventDialog boxes={boxes || []} />
       </div>

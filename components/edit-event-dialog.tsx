@@ -158,7 +158,7 @@ export function EditEventDialog({ event, boxes, open, onOpenChange }: EditEventD
                 <FormItem>
                   <FormLabel>Název eventu</FormLabel>
                   <FormControl>
-                    <Input placeholder="např. Letní kampaň" {...field} />
+                    <Input placeholder="Hodnocení kávy" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -350,7 +350,7 @@ export function EditEventDialog({ event, boxes, open, onOpenChange }: EditEventD
                   <FormItem>
                     <FormLabel>Tlačítko A</FormLabel>
                     <FormControl>
-                      <Input placeholder="např. Espresso" {...field} />
+                      <Input placeholder="Espresso" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -363,7 +363,7 @@ export function EditEventDialog({ event, boxes, open, onOpenChange }: EditEventD
                   <FormItem>
                     <FormLabel>Tlačítko B</FormLabel>
                     <FormControl>
-                      <Input placeholder="např. Cappuccino" {...field} />
+                      <Input placeholder="Cappuccino" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -376,7 +376,7 @@ export function EditEventDialog({ event, boxes, open, onOpenChange }: EditEventD
                   <FormItem>
                     <FormLabel>Tlačítko C</FormLabel>
                     <FormControl>
-                      <Input placeholder="např. Latte" {...field} />
+                      <Input placeholder="Latte" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -389,7 +389,7 @@ export function EditEventDialog({ event, boxes, open, onOpenChange }: EditEventD
                   <FormItem>
                     <FormLabel>Tlačítko D</FormLabel>
                     <FormControl>
-                      <Input placeholder="např. Americano" {...field} />
+                      <Input placeholder="Americano" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

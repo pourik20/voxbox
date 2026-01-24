@@ -82,7 +82,7 @@ export function EditBoxDialog({ box, open, onOpenChange }: EditBoxDialogProps) {
                 <FormItem>
                   <FormLabel>Název boxu</FormLabel>
                   <FormControl>
-                    <Input placeholder="např. Kuchyňka" {...field} />
+                    <Input placeholder="Kuchyňka" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

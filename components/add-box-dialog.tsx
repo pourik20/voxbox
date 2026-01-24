@@ -64,7 +64,7 @@ export function AddBoxDialog() {
             <Label htmlFor="boxId">ID boxu</Label>
             <Input
               id="boxId"
-              placeholder="např. box-001"
+              placeholder="box-001"
               value={boxId}
               onChange={(e) => setBoxId(e.target.value)}
               disabled={isLoading}
@@ -74,7 +74,7 @@ export function AddBoxDialog() {
             <Label htmlFor="title">Název boxu</Label>
             <Input
               id="title"
-              placeholder="např. Recepce hlavní budova"
+              placeholder="Recepce hlavní budova"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={isLoading}
