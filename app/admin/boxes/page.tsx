@@ -48,7 +48,6 @@ export default async function BoxesPage() {
             user_email = user.email;
             user_avatar = user.user_metadata?.avatar_url;
           } else if (box.admin_id) {
-            // Fetch admin details
             const { data: userData } = await adminClient.auth.admin.getUserById(box.admin_id);
             if (userData?.user) {
               user_email = userData.user.email;

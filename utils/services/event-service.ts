@@ -100,52 +100,31 @@ export async function getEventsWithDetails(
   const adminClient = createAdminClient(); // Use admin client for cross-user data fetching if needed
 
   let eventQuery = supabase.from("events").select("*");
-  let boxesQuery = supabase.from("boxes").select("*");
+  const { getAccessibleBoxes } = await import("@/utils/services/box-service");
+  const boxes = await getAccessibleBoxes(supabase, userId, role);
+  const accessibleBoxIds = boxes.map((b) => b.id);
 
-  let accessibleBoxIds: string[] = [];
+  if (accessibleBoxIds.length === 0 && role !== SystemRole.OWNER) {
+    return { events: [], boxes: [] };
+  }
 
-  if (role === SystemRole.OWNER) {
-    const { data: allBoxes } = await boxesQuery;
-    accessibleBoxIds = allBoxes?.map((b) => b.id) || [];
-  } else if (role === SystemRole.ADMIN) {
-    boxesQuery = boxesQuery.eq("admin_id", userId);
-    const { data: myBoxes } = await boxesQuery;
-    accessibleBoxIds = myBoxes?.map((b) => b.id) || [];
-
-    if (accessibleBoxIds.length > 0) {
-      eventQuery = eventQuery.in("box_id", accessibleBoxIds);
-    } else {
-      return { events: [], boxes: [] };
-    }
-  } else if (role === SystemRole.OPERATOR) {
-    const { data: assignments } = await adminClient
-      .from("boxes_operators")
-      .select("box_id")
-      .eq("user_id", userId);
-
-    const assignedIds = assignments?.map((a) => a.box_id) || [];
-
-    if (assignedIds.length > 0) {
-      const { data: assignedBoxes } = await supabase
-        .from("boxes")
-        .select("*")
-        .in("id", assignedIds);
-
-      boxesQuery = supabase.from("boxes").select("*").in("id", assignedIds);
-      accessibleBoxIds = assignedIds;
-
-      eventQuery = eventQuery.eq("user_id", userId).in("box_id", accessibleBoxIds);
-    } else {
-      return { events: [], boxes: [] };
-    }
-  } else {
+  // Owner sees all events
+  // Admin sees events in their boxes
+  if (role === SystemRole.ADMIN) {
+    eventQuery = eventQuery.in("box_id", accessibleBoxIds);
+  }
+  // Operator sees THEIR events in their boxes
+  else if (role === SystemRole.OPERATOR) {
+    eventQuery = eventQuery.eq("user_id", userId).in("box_id", accessibleBoxIds);
+  } else if (role !== SystemRole.OWNER) {
+    // Should not happen if accessibleBoxIds check passes, but strictness
     return { events: [], boxes: [] };
   }
 
   const { data: events, error } = await eventQuery.order("created_at", {
     ascending: false,
   });
-  const { data: boxes } = await boxesQuery; // Execute the filtered query
+  // Boxes are already fetched using getAccessibleBoxes
 
   if (error) {
     console.error("Error fetching events:", error);

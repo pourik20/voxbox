@@ -11,14 +11,12 @@ export default async function PublicEventDetail({ params }: { params: Promise<{ 
   const { id } = await params;
   const supabase = createAdminClient();
 
-  // Fetch event details using Admin client (bypassing RLS)
   const event = await getEventById(supabase, id);
 
   if (!event) {
     notFound();
   }
 
-  // Fetch box details
   const box = event.box_id ? await getBoxTitleById(supabase, event.box_id) : null;
 
   const stats = await getEventStats(supabase, event);

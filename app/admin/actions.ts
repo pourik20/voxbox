@@ -19,7 +19,6 @@ export async function searchUsers(query: string): Promise<UserResult[]> {
   );
   const adminClient = createAdminClient();
 
-  // Fetch all users
   const {
     data: { users },
     error,

@@ -24,7 +24,6 @@ export default async function BoxPage({ params }: BoxPageProps) {
   const { user, role } = await getUserOrRedirect();
   const supabase = await createClient();
 
-  // Fetch box
   const box = await getBoxById(supabase, id);
 
   if (!box) {
@@ -42,7 +41,6 @@ export default async function BoxPage({ params }: BoxPageProps) {
     redirect("/admin/boxes");
   }
 
-  // Fetch Admin Details (Avatar + Email)
   // We need to fetch this regardless of who is viewing, to show "Assigned Admin"
   let adminDetails = null;
   if (box.admin_id) {
@@ -56,15 +54,12 @@ export default async function BoxPage({ params }: BoxPageProps) {
     }
   }
 
-  // Fetch reports for this box (for stats)
-  // Fetch reports stats
   const { lastReport, totalReports } = await getReportStatsForBox(supabase, id);
 
   const totalClicks = lastReport
     ? lastReport.button1 + lastReport.button2 + lastReport.button3 + lastReport.button4
     : 0;
 
-  // Fetch initial assigned operators
   const initialOperators = await getBoxOperators(id);
 
   return (

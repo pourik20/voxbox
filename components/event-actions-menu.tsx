@@ -16,12 +16,17 @@ import { EditEventDialog } from "@/components/edit-event-dialog";
 import { useUser } from "@/components/providers/user-provider";
 import { SystemRole, Box, Event } from "@/types/database";
 
-interface EventDetailActionsProps {
+interface EventActionsMenuProps {
   event: Event;
   boxes: Box[];
+  redirectOnDelete?: boolean;
 }
 
-export function EventDetailActions({ event, boxes }: EventDetailActionsProps) {
+export function EventActionsMenu({
+  event,
+  boxes,
+  redirectOnDelete = false,
+}: EventActionsMenuProps) {
   const { user, hasRole } = useUser();
   const router = useRouter();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -38,7 +43,9 @@ export function EventDetailActions({ event, boxes }: EventDetailActionsProps) {
     const result = await deleteEvent(event.id);
     if (result.success) {
       setShowDeleteDialog(false);
-      router.push("/events");
+      if (redirectOnDelete) {
+        router.push("/events");
+      }
     } else {
       console.error(result.error);
     }
@@ -46,27 +53,37 @@ export function EventDetailActions({ event, boxes }: EventDetailActionsProps) {
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="h-9 w-9 cursor-pointer">
-            <span className="sr-only">Otevřít menu</span>
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setShowEditDialog(true)}>
-            <Pencil className="mr-1 h-4 w-4" />
-            Upravit
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="text-destructive focus:text-destructive"
-            onClick={() => setShowDeleteDialog(true)}
-          >
-            <Trash2 className="mr-1 h-4 w-4 text-destructive" />
-            Odstranit
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <div className="relative z-20" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted cursor-pointer">
+              <span className="sr-only">Otevřít menu</span>
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowEditDialog(true);
+              }}
+            >
+              <Pencil className="mr-1 h-4 w-4" />
+              Upravit
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowDeleteDialog(true);
+              }}
+            >
+              <Trash2 className="mr-1 h-4 w-4 text-destructive" />
+              Odstranit
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       <EditEventDialog
         event={event}
